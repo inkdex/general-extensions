@@ -23,11 +23,13 @@ export type MangaListItem = SearchResultItem & { updatedAt?: string; rank?: numb
 
 export const parseMangaList = (items: TitleItem[]): MangaListItem[] =>
   items.map((item) => ({
-    mangaId: item.hid,
+    mangaId: item.id,
     title: item.title,
     imageUrl: posterUrl(item),
-    subtitle: item.latestChapter ? `Ch. ${item.latestChapter}` : undefined,
-    updatedAt: item.chapterUpdatedAt,
+    subtitle: item.latest_chapter ? `Ch. ${item.latest_chapter}` : undefined,
+    updatedAt: item.chapter_updated_at
+      ? new Date(item.chapter_updated_at * 1000).toLocaleDateString()
+      : undefined,
     rank: item.rank,
     contentRating: ContentRating.EVERYONE, // List items do not include genres
   }));
@@ -48,12 +50,12 @@ export const parseMangaDetails = (details: TitleDetails, mangaId: string): Sourc
     .map(({ key, items }) => ({
       id: key,
       title: key[0].toUpperCase() + key.slice(1),
-      tags: items.map((tag) => ({ id: tag.id.toString(), title: tag.title })),
+      tags: items.map((tag) => ({ id: tag.id.toString(), title: tag.name })),
     }));
 
-  const contentRating = genres.some((genre) => ADULT_GENRES.has(genre.title))
+  const contentRating = genres.some((genre) => ADULT_GENRES.has(genre.name))
     ? ContentRating.ADULT
-    : genres.some((genre) => MATURE_GENRES.has(genre.title))
+    : genres.some((genre) => MATURE_GENRES.has(genre.name))
       ? ContentRating.MATURE
       : ContentRating.EVERYONE;
 
@@ -61,16 +63,16 @@ export const parseMangaDetails = (details: TitleDetails, mangaId: string): Sourc
     mangaId,
     mangaInfo: {
       primaryTitle: details.title,
-      secondaryTitles: details.altTitles ?? [],
+      secondaryTitles: details.alt_titles ?? [],
       thumbnailUrl: posterUrl(details),
-      synopsis: details.synopsisHtml ? stripHtml(details.synopsisHtml) : "",
-      author: details.authors?.map((author) => author.title).join(", ") || undefined,
-      artist: details.artists?.map((artist) => artist.title).join(", ") || undefined,
-      rating: details.rating ? details.rating / 10 : 0,
+      synopsis: details.synopsis_html ? stripHtml(details.synopsis_html) : "",
+      author: details.authors?.map((author) => author.name).join(", ") || undefined,
+      artist: details.artists?.map((artist) => artist.name).join(", ") || undefined,
+      rating: details.rating?.average ? details.rating.average / 10 : 0,
       contentRating,
       status: STATUS_MAP[details.status ?? ""] ?? "Unknown",
       tagGroups,
-      shareUrl: `${DOMAIN}/title/${mangaId}`,
+      shareUrl: `${DOMAIN}/title/${details.id}-${details.slug}`,
     },
   };
 };
@@ -81,11 +83,11 @@ export const parseChapters = (
   langCode: string,
 ): Chapter[] =>
   items.map((item) => ({
-    chapterId: item.id.toString(),
+    chapterId: item.id,
     title: item.name || undefined,
     sourceManga,
     chapNum: item.number,
-    publishDate: item.createdAt ? new Date(item.createdAt * 1000) : undefined,
+    publishDate: item.created_at ? new Date(item.created_at * 1000) : undefined,
     volume: 0, // Site does not provide volume information
     langCode,
   }));
@@ -97,8 +99,3 @@ const stripHtml = (html: string): string =>
       .replace(/<[^>]+>/g, "")
       .trim(),
   );
-
-// The manga ID is the title's "hid". Legacy IDs were "slug.hid", so take the part after the dot.
-export const parseHid = (mangaId: string): string => {
-  return mangaId.split(".").pop() ?? mangaId;
-};

@@ -39,8 +39,8 @@ export type SearchMetadata = {
 };
 
 export interface ApiList<T> {
-  items: T[];
-  meta?: { lastPage: number; hasNext: boolean };
+  data: T[];
+  meta?: { last_page?: number; has_more?: boolean };
 }
 
 interface Poster {
@@ -49,36 +49,43 @@ interface Poster {
   large?: string;
 }
 
+// `id` is the same short code the legacy API called `hid`, so existing manga IDs stay valid.
 export interface TitleItem {
-  hid: string;
+  id: string;
+  slug: string;
   title: string;
   type?: string;
   poster?: Poster;
-  latestChapter?: number;
-  chapterUpdatedAt?: string;
+  latest_chapter?: number;
+  chapter_updated_at?: number;
   rank?: number;
+}
+
+interface Named {
+  id: number;
+  name: string;
 }
 
 export interface TitleDetails extends TitleItem {
   status?: string;
-  synopsisHtml?: string;
-  altTitles?: string[];
-  rating?: number;
-  authors?: { title: string }[];
-  artists?: { title: string }[];
-  genres?: { id: number; title: string }[];
-  themes?: { id: number; title: string }[];
+  synopsis_html?: string;
+  alt_titles?: string[];
+  rating?: { average?: number };
+  authors?: { name: string }[];
+  artists?: { name: string }[];
+  genres?: Named[];
+  themes?: Named[];
 }
 
 export interface ChapterItem {
-  id: number;
+  id: string;
   number: number;
-  name?: string;
-  createdAt?: number;
+  name?: string | null;
+  created_at?: number;
 }
 
 export interface ChapterPages {
-  pages: { url: string }[];
+  pages: { items: { url: string }[] };
 }
 
 export const STATUS_MAP: Record<string, string> = {
