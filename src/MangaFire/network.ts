@@ -12,7 +12,7 @@ import {
 
 import { getBrokenCdnPrefixes } from "./forms/settings";
 import { CDN_HOST_REGEX, CDN_PREFIXES, DOMAIN } from "./models";
-import { getVrfUrl } from "./utils/webView";
+import { getVrfUrls, type ApiRequest } from "./utils/webView";
 
 export class MangaFireInterceptor extends PaperbackInterceptor {
   async interceptRequest(request: Request): Promise<Request> {
@@ -62,30 +62,35 @@ export class MangaFireInterceptor extends PaperbackInterceptor {
 export async function fetchApi<T>(
   cookieInterceptor: CookieStorageInterceptor,
   rateLimiter: BasicRateLimiter,
-  path: string,
-  params?: Record<string, unknown>,
-): Promise<T> {
-  const url = await getVrfUrl({ path, params }, cookieInterceptor, rateLimiter);
-  const [response, buffer] = await Application.scheduleRequest({
-    url,
-    method: "GET",
-    headers: { accept: "application/json" },
-  });
-  const data = Application.arrayBufferToUTF8String(buffer);
+  ...requests: ApiRequest[]
+): Promise<T[]> {
+  const urls = await getVrfUrls(requests, cookieInterceptor, rateLimiter);
 
-  let json: unknown;
-  try {
-    json = JSON.parse(data);
-  } catch (error) {
-    throw new Error(`Failed to parse JSON from ${url} (HTTP ${response.status})`, {
-      cause: error,
+  const responses: T[] = [];
+  for (const url of urls) {
+    const [response, buffer] = await Application.scheduleRequest({
+      url,
+      method: "GET",
+      headers: { accept: "application/json" },
     });
+    const data = Application.arrayBufferToUTF8String(buffer);
+
+    let json: unknown;
+    try {
+      json = JSON.parse(data);
+    } catch (error) {
+      throw new Error(`Failed to parse JSON from ${url} (HTTP ${response.status})`, {
+        cause: error,
+      });
+    }
+
+    if (response.status >= 400) {
+      const message = (json as { message?: string }).message ?? `HTTP ${response.status}`;
+      throw new Error(`MangaFire API error: ${message}`);
+    }
+
+    responses.push(json as T);
   }
 
-  if (response.status >= 400) {
-    const message = (json as { message?: string }).message ?? `HTTP ${response.status}`;
-    throw new Error(`MangaFire API error: ${message}`);
-  }
-
-  return json as T;
+  return responses;
 }

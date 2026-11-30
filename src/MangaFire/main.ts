@@ -41,6 +41,7 @@ import {
 import { fetchApi, MangaFireInterceptor } from "./network";
 import { parseChapters, parseMangaDetails, parseMangaList } from "./parsers";
 import type MangaFireConfig from "./pbconfig";
+import type { ApiRequest } from "./utils/webView";
 
 class MangaFireExtension implements ExtensionImpl<typeof MangaFireConfig> {
   private requestManager = new MangaFireInterceptor("requestManager");
@@ -133,15 +134,17 @@ class MangaFireExtension implements ExtensionImpl<typeof MangaFireConfig> {
   ): Promise<PagedResults<DiscoverSectionItem>> {
     const page = metadata?.page ?? 1;
 
-    const data = await fetchApi<ApiList<TitleItem>>(
+    const [data] = await fetchApi<ApiList<TitleItem>>(
       this.cookieStorageInterceptor,
       this.globalRateLimiter,
-      "/titles",
       {
-        content_ratings: getContentRatings(),
-        order: { [orderKey]: "desc" },
-        page,
-        limit: 30,
+        path: "/titles",
+        params: {
+          content_ratings: getContentRatings(),
+          order: { [orderKey]: "desc" },
+          page,
+          limit: 30,
+        },
       },
     );
 
@@ -251,11 +254,10 @@ class MangaFireExtension implements ExtensionImpl<typeof MangaFireConfig> {
     params.page = page;
     params.limit = 30;
 
-    const data = await fetchApi<ApiList<TitleItem>>(
+    const [data] = await fetchApi<ApiList<TitleItem>>(
       this.cookieStorageInterceptor,
       this.globalRateLimiter,
-      "/titles",
-      params,
+      { path: "/titles", params },
     );
 
     return {
@@ -265,43 +267,68 @@ class MangaFireExtension implements ExtensionImpl<typeof MangaFireConfig> {
   }
 
   async getMangaDetails(mangaId: string): Promise<SourceManga> {
-    const data = await fetchApi<{ data: TitleDetails }>(
+    const [data] = await fetchApi<{ data: TitleDetails }>(
       this.cookieStorageInterceptor,
       this.globalRateLimiter,
-      `/titles/${mangaId}`,
+      {
+        path: `/titles/${mangaId}`,
+      },
     );
 
     return parseMangaDetails(data.data, mangaId);
   }
 
   async getChapters(sourceManga: SourceManga): Promise<Chapter[]> {
-    const chapters: Chapter[] = [];
+    const languages = getLanguages();
+    const chapterRequest = (language: string, page: number, withTotal = false): ApiRequest => ({
+      path: `/titles/${sourceManga.mangaId}/chapters`,
+      params: {
+        language,
+        order: "desc",
+        page,
+        limit: CHAPTER_PAGE_LIMIT,
+        ...(withTotal && { with_total: 1 }),
+      },
+    });
 
-    for (const langCode of getLanguages()) {
-      let page = 1;
-      let hasMore = true;
+    // Only `with_total` responses report `last_page`, so the first pages are fetched up front to let
+    // every remaining page be signed in one batch.
+    const firstPages = await fetchApi<ApiList<ChapterItem>>(
+      this.cookieStorageInterceptor,
+      this.globalRateLimiter,
+      ...languages.map((language) => chapterRequest(language, 1, true)),
+    );
 
-      while (hasMore) {
-        const data = await fetchApi<ApiList<ChapterItem>>(
-          this.cookieStorageInterceptor,
-          this.globalRateLimiter,
-          `/titles/${sourceManga.mangaId}/chapters`,
-          { language: langCode, order: "desc", page, limit: CHAPTER_PAGE_LIMIT },
-        );
-        chapters.push(...parseChapters(data.data, sourceManga, langCode));
-        hasMore = data.meta?.has_more ?? false;
-        page++;
-      }
-    }
+    const rest = languages.flatMap((language, i) =>
+      Array.from({ length: (firstPages[i].meta?.last_page ?? 1) - 1 }, (_, n) => ({
+        language,
+        page: n + 2,
+      })),
+    );
+    const restPages =
+      rest.length > 0
+        ? await fetchApi<ApiList<ChapterItem>>(
+            this.cookieStorageInterceptor,
+            this.globalRateLimiter,
+            ...rest.map(({ language, page }) => chapterRequest(language, page)),
+          )
+        : [];
 
-    return chapters;
+    return [
+      ...languages.flatMap((language, i) =>
+        parseChapters(firstPages[i].data, sourceManga, language),
+      ),
+      ...rest.flatMap(({ language }, i) => parseChapters(restPages[i].data, sourceManga, language)),
+    ];
   }
 
   async getChapterDetails(chapter: Chapter): Promise<ChapterDetails> {
-    const data = await fetchApi<{ data: ChapterPages }>(
+    const [data] = await fetchApi<{ data: ChapterPages }>(
       this.cookieStorageInterceptor,
       this.globalRateLimiter,
-      `/chapters/${chapter.chapterId}`,
+      {
+        path: `/chapters/${chapter.chapterId}`,
+      },
     );
 
     return {
