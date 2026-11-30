@@ -436,7 +436,7 @@ export class LogInManager {
   loginCookieStorageInterceptor = new CookieStorageInterceptor({
     storage: "stateManager",
   });
-  private readonly AUTH_COOKIE_NAME = "ory_kratos_session";
+  private readonly AUTH_COOKIE_NAME = "__Secure-mangadot_session";
 
   async getAccountID() {
     try {
