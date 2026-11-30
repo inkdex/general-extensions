@@ -3,6 +3,8 @@
 
 import {
   CloudflareError,
+  type BasicRateLimiter,
+  type CookieStorageInterceptor,
   PaperbackInterceptor,
   type Request,
   type Response,
@@ -10,6 +12,7 @@ import {
 
 import { getBrokenCdnPrefixes } from "./forms/settings";
 import { CDN_HOST_REGEX, CDN_PREFIXES, DOMAIN } from "./models";
+import { getVrfUrl } from "./utils/webView";
 
 export class MangaFireInterceptor extends PaperbackInterceptor {
   async interceptRequest(request: Request): Promise<Request> {
@@ -56,7 +59,13 @@ export class MangaFireInterceptor extends PaperbackInterceptor {
   }
 }
 
-export async function fetchApi<T>(url: string): Promise<T> {
+export async function fetchApi<T>(
+  cookieInterceptor: CookieStorageInterceptor,
+  rateLimiter: BasicRateLimiter,
+  path: string,
+  params?: Record<string, unknown>,
+): Promise<T> {
+  const url = await getVrfUrl({ path, params }, cookieInterceptor, rateLimiter);
   const [response, buffer] = await Application.scheduleRequest({
     url,
     method: "GET",

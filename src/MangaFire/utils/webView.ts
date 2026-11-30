@@ -3,40 +3,16 @@
 
 import { type BasicRateLimiter, type CookieStorageInterceptor } from "@paperback/types";
 
-import { getLanguages } from "../forms/settings";
-import { CHAPTER_PAGE_LIMIT, DOMAIN } from "../models";
+import { DOMAIN } from "../models";
 import { cacheGet, cacheSet } from "./cache";
 
 const VRF_CACHE_KEY = "mangafire_vrf_cache";
+const CAPTURE_TIMEOUT_MS = 10000;
 
-interface CaptureOptions {
-  triggerUrl: string;
-  matcher: string;
-  cookieInterceptor: CookieStorageInterceptor;
-  rateLimiter?: BasicRateLimiter;
-  apiPath?: string;
-  apiParams?: Record<string, unknown>;
-}
-
-const toFullUrl = (url: string) =>
-  url.startsWith("http") ? url : `${DOMAIN}${url.startsWith("/") ? "" : "/"}${url}`;
-
-function cacheCapturedUrl(url: string, targetMangaId?: string): void {
-  const fullUrl = toFullUrl(url);
-  const hid = fullUrl.match(/\/titles\/([^/?]+)/)?.[1];
-  if (!hid) return;
-
-  const mangaId = targetMangaId ?? hid;
-
-  if (fullUrl.includes("/chapters")) {
-    const lang = fullUrl.match(/[?&]language=([^&]+)/)?.[1];
-    const page = fullUrl.match(/[?&]page=([^&]+)/)?.[1] ?? "1";
-    if (lang) {
-      cacheSet(VRF_CACHE_KEY, `${DOMAIN}/manga/${mangaId}?lang=${lang}&page=${page}`, fullUrl);
-    }
-  } else {
-    cacheSet(VRF_CACHE_KEY, `${DOMAIN}/manga/${mangaId}?type=details`, fullUrl);
-  }
+export interface ApiRequest {
+  // Relative to the site's axios baseURL (`/api/v2`), e.g. `/titles/dkw`.
+  path: string;
+  params?: Record<string, unknown>;
 }
 
 let cachedHomeHtml: string | null = null;
@@ -57,20 +33,24 @@ async function getHomeHtml(): Promise<string> {
   return cachedHomeHtml;
 }
 
-export async function getVrfUrl(opts: CaptureOptions): Promise<string> {
-  const { triggerUrl, matcher, cookieInterceptor, rateLimiter, apiPath, apiParams } = opts;
+/**
+ * Has the site's own axios sign a request and returns the signed URL.
+ *
+ * The outgoing XHR is matched against `axios.getUri(config)` (minus `vrf`) rather than a regex,
+ * because the page's own startup requests hit the same endpoints and would otherwise be mistaken
+ * for ours.
+ */
+export async function getVrfUrl(
+  { path, params }: ApiRequest,
+  cookieInterceptor: CookieStorageInterceptor,
+  rateLimiter: BasicRateLimiter,
+): Promise<string> {
+  const cacheKey = `${path}?${JSON.stringify(params ?? {})}`;
+  const cached = cacheGet(VRF_CACHE_KEY, cacheKey);
+  if (cached) return cached;
 
-  const cached = cacheGet(VRF_CACHE_KEY, triggerUrl);
-  if (cached) {
-    return cached;
-  }
-
-  const pageUrl = triggerUrl.startsWith("http") ? triggerUrl : `${DOMAIN}/home`;
+  const pageUrl = `${DOMAIN}/home`;
   const html = await getHomeHtml();
-
-  const targetMangaId = triggerUrl.match(/\/manga\/([^/?]+)/)?.[1];
-  const selectedLanguages = getLanguages();
-  const pageLimit = CHAPTER_PAGE_LIMIT;
 
   const hookSource = `
     (function () {
@@ -79,33 +59,16 @@ export async function getVrfUrl(opts: CaptureOptions): Promise<string> {
         resolveFn = resolve;
       });
 
-      const capturedMap = {};
-      const targetRegex = new RegExp(${JSON.stringify(matcher)});
-      let matchedUrl = null;
+      const path = ${JSON.stringify(path)};
+      const params = ${JSON.stringify(params ?? {})};
+      let expected = null;
 
-      const innerTimer = setTimeout(() => {
-        if (!matchedUrl) {
-          resolveFn(JSON.stringify({ matched: "", all: Object.keys(capturedMap) }));
-        }
-      }, 10000);
+      // axios.getUri leaves "'" literal while the page's real request sends "%27", so an
+      // apostrophe in the keyword would never match and the capture would time out.
+      const canon = (s) =>
+        s.replace(/%(21|27|28|29|2a)/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
 
-      function checkUrl(url) {
-        if (typeof url === "string" && url.includes("/api/")) {
-          capturedMap[url] = true;
-          if (targetRegex.test(url) && !matchedUrl) {
-            matchedUrl = url;
-            clearTimeout(innerTimer);
-            setTimeout(() => {
-              resolveFn(
-                JSON.stringify({
-                  matched: matchedUrl,
-                  all: Object.keys(capturedMap),
-                }),
-              );
-            }, 200);
-          }
-        }
-      }
+      const timer = setTimeout(() => resolveFn(""), ${CAPTURE_TIMEOUT_MS});
 
       Object.defineProperty(Object.prototype, "interceptors", {
         configurable: true,
@@ -120,63 +83,48 @@ export async function getVrfUrl(opts: CaptureOptions): Promise<string> {
         },
       });
 
-      const targetPath = ${JSON.stringify(apiPath || null)};
-      const targetParams = ${JSON.stringify(apiParams || null)};
-      const languages = ${JSON.stringify(selectedLanguages)};
-      const limit = ${pageLimit};
-
-      if (targetPath) {
-        let attempts = 0;
-        const interval = setInterval(() => {
-          attempts++;
-          if (window.__siteAxios) {
-            clearInterval(interval);
-            try {
-              window.__siteAxios.get(targetPath, { params: targetParams || {} });
-              if (targetPath.match(/\\/titles\\/[^/]+$/)) {
-                for (const lang of languages) {
-                  window.__siteAxios.get(targetPath + "/chapters", {
-                    params: {
-                      language: lang,
-                      sort: "number",
-                      order: "desc",
-                      page: 1,
-                      limit: limit,
-                    },
-                  });
-                }
-              }
-            } catch (e) {
-            }
-          } else if (attempts > 100) {
-            clearInterval(interval);
+      let attempts = 0;
+      const interval = setInterval(() => {
+        attempts++;
+        if (window.__siteAxios) {
+          clearInterval(interval);
+          try {
+            expected = canon(window.__siteAxios.getUri({ url: path, params }));
+            window.__siteAxios.get(path, { params }).catch(() => {});
+          } catch (e) {
           }
-        }, 50);
-      }
+        } else if (attempts > 100) {
+          clearInterval(interval);
+        }
+      }, 50);
 
       const originalOpen = XMLHttpRequest.prototype.open;
       const originalSend = XMLHttpRequest.prototype.send;
 
       XMLHttpRequest.prototype.open = function (method, url) {
-        checkUrl(url);
         if (typeof url === "string" && url.includes("/api/")) {
           this._blocked = true;
+          const unsigned = url
+            .replace(/^https?:\\/\\/[^/]+/, "")
+            .replace(/([?&])vrf=[^&]*$/, "")
+            .replace(/[?&]$/, "");
+          if (expected && canon(unsigned) === expected && url.includes("vrf=")) {
+            clearTimeout(timer);
+            resolveFn(url);
+          }
         }
         return originalOpen.apply(this, arguments);
       };
 
       XMLHttpRequest.prototype.send = function () {
-        if (this._blocked) {
-          return;
-        }
+        if (this._blocked) return;
         return originalSend.apply(this, arguments);
       };
 
       if (window.fetch) {
         const originalFetch = window.fetch;
-        window.fetch = function (input, init) {
+        window.fetch = function (input) {
           const urlStr = typeof input === "string" ? input : input?.url;
-          checkUrl(urlStr);
           if (typeof urlStr === "string" && urlStr.includes("/api/")) {
             return Promise.resolve(new Response(JSON.stringify({})));
           }
@@ -191,9 +139,7 @@ export async function getVrfUrl(opts: CaptureOptions): Promise<string> {
     ? html.replace("<head>", `<head>${scriptTag}`)
     : `${scriptTag}${html}`;
 
-  if (rateLimiter) {
-    await rateLimiter.interceptRequest({ url: pageUrl, method: "GET" });
-  }
+  await rateLimiter.interceptRequest({ url: pageUrl, method: "GET" });
 
   const result = await Application.executeInWebView({
     source: {
@@ -207,31 +153,11 @@ export async function getVrfUrl(opts: CaptureOptions): Promise<string> {
     storage: { cookies: cookieInterceptor.cookiesForUrl(pageUrl) },
   });
 
-  const rawResult = result.result;
-  if (typeof rawResult !== "string") {
-    throw new Error(`Unexpected vrf capture result: ${JSON.stringify(rawResult)}`);
+  const signedUrl = result.result;
+  if (typeof signedUrl !== "string" || !signedUrl) {
+    throw new Error(`VRF capture timed out for ${path}`);
   }
 
-  let payload: { matched: string; all: string[] };
-  try {
-    payload = JSON.parse(rawResult);
-  } catch {
-    payload = { matched: rawResult, all: [rawResult] };
-  }
-
-  for (const rawUrl of payload.all ?? []) {
-    cacheCapturedUrl(rawUrl, targetMangaId);
-  }
-
-  if (!payload.matched) {
-    throw new Error(`VRF capture timed out matching ${matcher}`);
-  }
-
-  const matchedPath = payload.matched.startsWith("/") ? payload.matched : `/${payload.matched}`;
-  const matchedFullUrl = payload.matched.startsWith("http")
-    ? payload.matched
-    : `${DOMAIN}${matchedPath}`;
-
-  cacheSet(VRF_CACHE_KEY, triggerUrl, matchedFullUrl);
-  return matchedFullUrl;
+  cacheSet(VRF_CACHE_KEY, cacheKey, signedUrl);
+  return signedUrl;
 }
