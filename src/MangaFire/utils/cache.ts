@@ -25,7 +25,7 @@ export function cacheGet(stateKey: string, key: string): string | undefined {
   return entry.value;
 }
 
-export function cacheSet(stateKey: string, key: string, value: string): void {
+export function cacheSet(stateKey: string, key: string, value: string, ttlMs = CACHE_TTL_MS): void {
   const cache = readCache(stateKey);
   const now = Date.now();
 
@@ -33,7 +33,7 @@ export function cacheSet(stateKey: string, key: string, value: string): void {
     if (cache[k].expiresAt < now) delete cache[k];
   }
 
-  cache[key] = { value, expiresAt: now + CACHE_TTL_MS };
+  cache[key] = { value, expiresAt: now + ttlMs };
 
   const keys = Object.keys(cache);
   if (keys.length > CACHE_MAX_ENTRIES) {
