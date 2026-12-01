@@ -38,10 +38,10 @@ import {
   type TitleDetails,
   type TitleItem,
 } from "./models";
-import { fetchApi, MangaFireInterceptor } from "./network";
+import { MangaFireInterceptor } from "./network";
 import { parseChapters, parseMangaDetails, parseMangaList } from "./parsers";
 import type MangaFireConfig from "./pbconfig";
-import type { ApiRequest } from "./utils/webView";
+import { fetchApi, type ApiRequest } from "./utils/webView";
 
 class MangaFireExtension implements ExtensionImpl<typeof MangaFireConfig> {
   private requestManager = new MangaFireInterceptor("requestManager");
