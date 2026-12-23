@@ -28,7 +28,4 @@
 
 ### AI assistance
 
-Pick one:
-
-- [ ] This PR contains no AI-assisted changes.
-- [ ] This PR is AI-assisted. I manually reviewed every change and added an `Assisted-by: AGENT_NAME:MODEL_VERSION` trailer to each AI-assisted commit.
+- [ ] Follows Inkdex's [AI Tool Use Policy](https://github.com/inkdex/.github/blob/master/AI_TOOL_POLICY.md).
