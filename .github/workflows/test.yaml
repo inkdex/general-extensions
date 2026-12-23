@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+#
+# SPDX-License-Identifier: CC0-1.0
+
 name: Run Tests
 
 on:
@@ -9,13 +13,12 @@ on:
   schedule:
     - cron: "0 * * * *"
   pull_request:
-  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: ${{ github.ref }}-${{ github.workflow }}
+  group: test-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -25,6 +28,12 @@ jobs:
     steps:
       - name: Checkout Branch
         uses: actions/checkout@v6
+      - name: Run Flaresolverr
+        run: |
+          docker run -d \
+            --name=flaresolverr \
+            -p 127.0.0.1:8191:8191 \
+            ghcr.io/flaresolverr/flaresolverr:latest
       - name: Setup Node.js Environment
         uses: actions/setup-node@v6
         with:
@@ -33,7 +42,9 @@ jobs:
       - name: Install Dependencies
         run: npm ci
       - name: Run Tests
-        run: npm test
+        env:
+          IGNORE_ERRORS: ${{ github.event_name == 'schedule' && '--ignoreErrors' || '' }}
+        run: npm test -- --flaresolverr http://127.0.0.1:8191/v1 $IGNORE_ERRORS
       - name: Upload Test Results
         if: ${{ github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@v7

@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
   ContentRating,
@@ -123,7 +124,7 @@ export const toSearchResultItem = (
 ): SearchResultItem => {
   let subtitle =
     item.chapters && item.chapters.length > 0
-      ? "Ch. " + formatChapNum(item.chapters[0].chapter)
+      ? "Ch. " + formatChapNum(item.chapters[0]!.chapter)
       : item.chapter_count.toString() + " Chaps";
 
   switch (sortingOption.id) {
@@ -138,7 +139,7 @@ export const toSearchResultItem = (
         " | " +
         getRelativeTime(
           item.chapters && item.chapters.length > 0
-            ? item.chapters[0].release_date
+            ? item.chapters[0]!.release_date
             : (item.updated ?? item.last_edit),
         );
       break;

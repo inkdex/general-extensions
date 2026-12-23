@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
   BasicRateLimiter,
@@ -318,7 +319,7 @@ export class MgekoExtension implements ExtensionImpl<typeof MgekoConfig> {
   }
 
   async getGenreSectionItems(): Promise<PagedResults<DiscoverSectionItem>> {
-    const genres = (await this.getGenreTags())[0];
+    const genres = (await this.getGenreTags())[0]!;
 
     return {
       items: genres.tags.map((genre) => ({

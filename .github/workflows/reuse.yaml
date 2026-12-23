@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+#
+# SPDX-License-Identifier: CC0-1.0
+
+name: REUSE Compliance
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reuse-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reuse:
+    name: REUSE Compliance
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Branch
+        uses: actions/checkout@v6
+      - name: Run REUSE Compliance Checks
+        uses: fsfe/reuse-action@v6

@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
   ContentRating,
@@ -377,10 +378,8 @@ class MangaDemonExtension implements ExtensionImpl<typeof MangaDemonConfig> {
     if (page === 1) {
       // POST for first page with filters/sort
       const formData: string[] = [];
-      if (genreIds.length > 0) {
-        for (const id of genreIds) {
-          formData.push(`genres[]=${encodeURIComponent(id)}`);
-        }
+      for (const id of genreIds) {
+        formData.push(`genres[]=${encodeURIComponent(id)}`);
       }
       if (typeof statusValue === "string") {
         formData.push(`status=${encodeURIComponent(statusValue)}`);
@@ -419,10 +418,8 @@ class MangaDemonExtension implements ExtensionImpl<typeof MangaDemonConfig> {
     } else {
       // GET for paginated filtered/sorted results
       const params: string[] = [];
-      if (genreIds.length > 0) {
-        for (const id of genreIds) {
-          params.push(`genre[]=${encodeURIComponent(id)}`);
-        }
+      for (const id of genreIds) {
+        params.push(`genre[]=${encodeURIComponent(id)}`);
       }
       if (typeof statusValue === "string") {
         params.push(`status=${encodeURIComponent(statusValue)}`);
@@ -508,7 +505,7 @@ class MangaDemonExtension implements ExtensionImpl<typeof MangaDemonConfig> {
       isNovel = true;
     } else if (cleanId.startsWith("http")) {
       const match = cleanId.match(/\/manga\/([^/]+)/);
-      if (match) cleanId = match[1];
+      if (match) cleanId = match[1]!;
       url = `${DOMAIN}/manga/${encodeURIComponent(cleanId)}`;
     } else if (cleanId.startsWith("/manga/")) {
       cleanId = cleanId.replace("/manga/", "");
@@ -577,7 +574,7 @@ class MangaDemonExtension implements ExtensionImpl<typeof MangaDemonConfig> {
       cleanMangaId = cleanMangaId.replace("/novel/", "");
     } else if (cleanMangaId.startsWith("http")) {
       const match = cleanMangaId.match(/\/manga\/([^/]+)/);
-      if (match) cleanMangaId = match[1];
+      if (match) cleanMangaId = match[1]!;
       url = `${DOMAIN}/manga/${encodeURIComponent(cleanMangaId)}`;
     } else if (cleanMangaId.startsWith("/manga/")) {
       cleanMangaId = cleanMangaId.replace("/manga/", "");

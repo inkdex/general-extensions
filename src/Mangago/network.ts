@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
   CloudflareError,
@@ -33,7 +34,7 @@ function isMangagoHost(url: string): boolean {
 function isReaderPageUrl(url: string): boolean {
   const pathname = readerPathOf(url);
   const readManga = /^\/read-manga\/[^/]+\/(.+)/.exec(pathname);
-  if (readManga && readManga[1].length > 0) return true;
+  if (readManga && readManga[1]!.length > 0) return true;
   return /^\/chapter\/\d+\/\d+/.test(pathname);
 }
 

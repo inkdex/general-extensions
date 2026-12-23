@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { ButtonRow, Form, LabelRow, Section, SelectRow } from "@paperback/types";
 
@@ -8,7 +9,7 @@ import { BROKEN_CDN_PREFIXES_KEY, CDN_PREFIXES, LANGUAGES, CONTENT_RATINGS } fro
 export function getLanguages(): string[] {
   return (
     (Application.getState("languages") as string[] | undefined) ?? [
-      LANGUAGES[0].id, // Default to only English selected
+      LANGUAGES[0]!.id, // Default to only English selected
     ]
   );
 }

@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
   CloudflareError,
@@ -101,7 +102,7 @@ export default async function makeRequest<ResponseType>(
         errorMessages += "\n";
       }
 
-      errorMessages += `AllManga returned an error: ${response.errors[i].message}`;
+      errorMessages += `AllManga returned an error: ${response.errors[i]!.message}`;
     }
 
     throw new Error(errorMessages);

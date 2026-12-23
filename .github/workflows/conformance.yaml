@@ -1,11 +1,17 @@
+# SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+#
+# SPDX-License-Identifier: CC0-1.0
+
 name: Conformance Checks
 
 on:
   pull_request:
-  workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
-  group: ${{ github.ref }}-${{ github.workflow }}
+  group: conformance-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

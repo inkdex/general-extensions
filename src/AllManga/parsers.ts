@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { ContentRating, type Chapter, type SourceManga, type Tag } from "@paperback/types";
 
@@ -179,7 +180,7 @@ export function parsePageUrls(data: PagesData, quality: string): string[] {
         return url != null && ABSOLUTE_URL_REGEX.test(url);
       });
       return hasAbsolute || e.pictureUrlHead != null;
-    }) ?? edges[0];
+    }) ?? edges[0]!;
 
   const server = edge.pictureUrlHead;
   const imageDomain = server

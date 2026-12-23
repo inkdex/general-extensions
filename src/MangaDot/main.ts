@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
   BasicRateLimiter,
@@ -128,7 +129,7 @@ export class MangaDotExtension implements ExtensionImpl<typeof MangaDotConfig> {
       },
     };
     return getDiscoverySectionsOrder()
-      .map((key) => allSections[key.id])
+      .map((key) => allSections[key.id]!)
       .filter(Boolean);
   }
 
@@ -138,7 +139,7 @@ export class MangaDotExtension implements ExtensionImpl<typeof MangaDotConfig> {
   ): Promise<void> {
     const manga = updateManager.getQueuedItems();
     if (manga.length > 0) {
-      await this.api.getMangaData(manga[0].mangaId);
+      await this.api.getMangaData(manga[0]!.mangaId);
     }
   }
 
@@ -205,7 +206,7 @@ export class MangaDotExtension implements ExtensionImpl<typeof MangaDotConfig> {
     sortingOption: SortingOption,
   ): Promise<PagedResults<SearchResultItem>> {
     let sorting = sortingOption;
-    sorting.id = sorting.id.split(query.title.length > 0 ? "#title" : "#empty")[0];
+    sorting.id = sorting.id.split(query.title.length > 0 ? "#title" : "#empty")[0]!;
     const page = metadata?.page ?? 1;
     if (query.metadata === undefined) {
       query.metadata = defaultMetadata();

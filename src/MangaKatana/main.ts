@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
   BasicRateLimiter,
@@ -224,7 +225,7 @@ export class MangaKatanaExtension implements ExtensionImpl<typeof MangaKatanaCon
     if (nextPageHref) {
       const pageMatch = nextPageHref.match(/\/page\/(\d+)/);
       if (pageMatch) {
-        nextPage = parseInt(pageMatch[1], 10);
+        nextPage = parseInt(pageMatch[1]!, 10);
       } else {
         nextPage = page + 1;
       }
@@ -295,7 +296,7 @@ export class MangaKatanaExtension implements ExtensionImpl<typeof MangaKatanaCon
     if (nextPageHref) {
       const pageMatch = nextPageHref.match(/\/page\/(\d+)/);
       if (pageMatch) {
-        nextPage = parseInt(pageMatch[1], 10);
+        nextPage = parseInt(pageMatch[1]!, 10);
       } else {
         nextPage = page + 1;
       }
@@ -469,7 +470,7 @@ export class MangaKatanaExtension implements ExtensionImpl<typeof MangaKatanaCon
 
       // Extract chapter number and subtitle using regex
       const chapterMatch = rawChapterText.match(/Chapter\s+([\d.]+)(?:\s*-\s*(.*))?/i);
-      const chapterNumber = chapterMatch ? parseFloat(chapterMatch[1]) : 0;
+      const chapterNumber = chapterMatch ? parseFloat(chapterMatch[1]!) : 0;
       const chapterSubtitle = chapterMatch?.[2]?.trim() || "";
 
       // Format title: Use subtitle if available, otherwise blank
@@ -537,7 +538,7 @@ export class MangaKatanaExtension implements ExtensionImpl<typeof MangaKatanaCon
 
       const parseUrls = (matchStr: RegExpMatchArray | null) => {
         if (!matchStr) return [];
-        return matchStr[1]
+        return matchStr[1]!
           .split(",")
           .map((url) => url.trim().replace(/['"]/g, ""))
           .filter((url) => url && !url.includes("about:blank"))

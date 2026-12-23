@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 // TODO:
 //   - Novel support (currently novels are filtered out)
@@ -164,10 +165,10 @@ export class FlameComicsExtension implements ExtensionImpl<typeof FlameComicsCon
         candidates.sort(
           (a: SortableListItem, b: SortableListItem) =>
             (b.chapters && b.chapters.length > 0
-              ? b.chapters[0].release_date
+              ? b.chapters[0]!.release_date
               : (b.updated ?? b.last_edit)) -
             (a.chapters && a.chapters.length > 0
-              ? a.chapters[0].release_date
+              ? a.chapters[0]!.release_date
               : (a.updated ?? a.last_edit)),
         );
         break;
@@ -186,7 +187,7 @@ export class FlameComicsExtension implements ExtensionImpl<typeof FlameComicsCon
       case "random":
         for (let i = candidates.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
-          [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+          [candidates[i], candidates[j]] = [candidates[j]!, candidates[i]!];
         }
         break;
     }

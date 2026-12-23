@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { type TagSection, URL } from "@paperback/types";
 import * as cheerio from "cheerio";
@@ -27,13 +28,13 @@ export async function getSearchTags(): Promise<TagSection[]> {
 }
 
 export function getGenresFromTags(tags: TagSection[]): TagSection {
-  return tags[0];
+  return tags[0]!;
 }
 
 export function getTypesFromTags(tags: TagSection[]): TagSection {
-  return tags[1];
+  return tags[1]!;
 }
 
 export function getStatusesFromTags(tags: TagSection[]): TagSection {
-  return tags[2];
+  return tags[2]!;
 }

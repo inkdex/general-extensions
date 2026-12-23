@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 // oxlint-disable no-eval
 
@@ -800,7 +801,7 @@ export class MangaFoxExtension implements ExtensionImpl<typeof MangaFoxConfig> {
                     if (typeof img === "string") {
                       pages.push(img);
                     } else if (Array.isArray(img) && img.length > 0) {
-                      pages.push(img[0]);
+                      pages.push(img[0]!);
                     }
                   });
                 }

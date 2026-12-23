@@ -20,7 +20,7 @@
     "noEmit": true,
 
     // Stricter Typechecking Options
-    // "noUncheckedIndexedAccess": true, // TODO: Re-enable this later
+    "noUncheckedIndexedAccess": true,
     // "exactOptionalPropertyTypes": false,
 
     // Style Options
