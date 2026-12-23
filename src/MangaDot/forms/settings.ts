@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
   ButtonRow,
@@ -411,7 +412,7 @@ class AddSectionSelect {
   async onSelect(rowId: string): Promise<void> {
     const sections = getDiscoverySectionsOrder();
     const selectedDeletedItems = this.deletedForms.filter((item) => item.id === rowId);
-    sections.push(selectedDeletedItems[0]);
+    sections.push(selectedDeletedItems[0]!);
     await setDiscoverySections(sections);
     await setDeletedDiscoverySections(this.deletedForms.filter((item) => item.id !== rowId));
     this.deletedForms = getDeletedDiscoverySections();

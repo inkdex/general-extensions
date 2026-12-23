@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 // MangaDemon Parser for Paperback
 // ------------------------------
@@ -280,7 +281,7 @@ export class MangaDemonParser {
         // Extract chapter number
         const chapterMatch = href.match(/chapter=(\d+)/);
         if (chapterMatch) {
-          const chapterNumber = chapterMatch[1];
+          const chapterNumber = chapterMatch[1]!;
           const chapNum = parseFloat(chapterNumber);
 
           // Create proper Chapter object
@@ -319,7 +320,7 @@ export class MangaDemonParser {
             if (href && title && href.includes("/chaptered.php?manga=")) {
               // Try to extract chapter number from href
               const chapterMatch = href.match(/chapter=(\d+)/);
-              const chapNum = chapterMatch ? parseFloat(chapterMatch[1]) : 0;
+              const chapNum = chapterMatch ? parseFloat(chapterMatch[1]!) : 0;
               chapters.push({
                 chapterId: href,
                 sourceManga: sourceManga,

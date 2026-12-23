@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+#
+# SPDX-License-Identifier: CC0-1.0
+
 name: Delete Branch Extensions
 
 on:
@@ -6,20 +10,36 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: ${{ github.ref }}-${{ github.workflow }}
-  cancel-in-progress: false
-
 jobs:
+  check:
+    name: Check Branch Pattern
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      match: ${{ steps.check.outputs.match }}
+    steps:
+      - name: Check Branch Pattern
+        id: check
+        env:
+          DELETED_REF: ${{ github.event.ref }}
+          REF_TYPE: ${{ github.event.ref_type }}
+        run: |
+          if [[ "$REF_TYPE" == "branch" && "$DELETED_REF" =~ ^[0-9]+\.[0-9]+/.+ ]]; then
+            echo "match=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Skip"
+          fi
+
   delete-branch-ext:
     name: Delete Branch Extensions
+    needs: check
+    if: needs.check.outputs.match == 'true'
     runs-on: ubuntu-latest
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+      queue: max
     steps:
-      - name: Check branch pattern
-        run: |
-          if [[ ! "${{ github.ref_name }}" =~ ^[0-9]+\.[0-9]+/.+ ]]; then
-            echo "Skip" && exit 0
-          fi
       - name: Checkout Branch
         uses: actions/checkout@v6
         with:
@@ -29,7 +49,9 @@ jobs:
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           git config --global user.name "github-actions[bot]"
       - name: Delete Branch Extensions
-        run: rm -rf "./${{ github.event.ref }}"
+        env:
+          DELETED_REF: ${{ github.event.ref }}
+        run: rm -rf "./$DELETED_REF"
       - name: Commit and Push
         run: |
           git add --all

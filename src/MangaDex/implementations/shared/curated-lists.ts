@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { fetchJSON } from "../../services/network";
 import type { CustomListResponse } from "./models";
@@ -57,7 +58,7 @@ interface ParsedSeason {
 function parseSeasonalName(name: string): ParsedSeason | null {
   const m = name.match(SEASONAL_RE);
   if (!m) return null;
-  return { season: m[1].toLowerCase() as SeasonName, year: parseInt(m[2], 10) };
+  return { season: m[1]!.toLowerCase() as SeasonName, year: parseInt(m[2]!, 10) };
 }
 
 // The season currently underway. Stops us from switching to

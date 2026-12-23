@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { ButtonRow, LabelRow, type FormItemElement } from "@paperback/types";
 
@@ -32,11 +33,11 @@ export function buildReorderableRows(
 ): FormItemElement<unknown>[] {
   const rows: FormItemElement<unknown>[] = [];
   for (let i = 0; i < items.length; i++) {
-    rows.push(LabelRow(`section_${i}`, { title: labelFor(items[i], i) }));
+    rows.push(LabelRow(`section_${i}`, { title: labelFor(items[i]!, i) }));
     if (i > 0) {
       rows.push(
         ButtonRow(`move_up_${i}`, {
-          title: `↑ ${moveLabelFor(items[i])}`,
+          title: `↑ ${moveLabelFor(items[i]!)}`,
           onSelect: Application.Selector(form as never, `moveUp_${i}` as never),
         }),
       );
@@ -44,7 +45,7 @@ export function buildReorderableRows(
     if (i < items.length - 1) {
       rows.push(
         ButtonRow(`move_down_${i}`, {
-          title: `↓ ${moveLabelFor(items[i])}`,
+          title: `↓ ${moveLabelFor(items[i]!)}`,
           onSelect: Application.Selector(form as never, `moveDown_${i}` as never),
         }),
       );
@@ -58,6 +59,6 @@ export function buildReorderableRows(
 export function swapItems<T>(items: readonly T[], from: number, to: number): T[] | null {
   if (to < 0 || to >= items.length) return null;
   const next = items.slice();
-  [next[from], next[to]] = [next[to], next[from]];
+  [next[from], next[to]] = [next[to]!, next[from]!];
   return next;
 }

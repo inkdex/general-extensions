@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { ButtonRow, Form, Section, type FormSectionElement } from "@paperback/types";
 import * as cheerio from "cheerio";
@@ -144,7 +145,7 @@ export class WebsiteStatusForm extends Form {
         const d = datePart.match(/([A-Za-z]+)\s+(\d{1,2}),\s+(\d{4})/);
         const t = timePart.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
         if (d && t) {
-          const month = MONTH_INDEX[d[1].slice(0, 3).toLowerCase()];
+          const month = MONTH_INDEX[d[1]!.slice(0, 3).toLowerCase()];
           if (month !== undefined) {
             return new Date(
               Date.UTC(
@@ -166,7 +167,7 @@ export class WebsiteStatusForm extends Form {
         try {
           const dateParts = utcTimestamp.replace(" UTC", "").split(" - ");
           if (dateParts.length !== 2) return utcTimestamp;
-          const date = parseUtc(dateParts[0], dateParts[1]);
+          const date = parseUtc(dateParts[0]!, dateParts[1]!);
           if (isNaN(date.getTime())) return utcTimestamp;
           const diffSec = Math.floor((Date.now() - date.getTime()) / 1000);
           return `${date.toLocaleString(undefined, LOCAL_TIME_OPTIONS)} (${formatTimeSince(diffSec)})`;

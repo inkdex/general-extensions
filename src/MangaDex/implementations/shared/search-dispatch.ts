@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { UUID_FRAGMENT } from "./legacy";
 
@@ -38,32 +39,32 @@ export function dispatchSearch(rawTitle: string | undefined): DispatchedSearch |
   const urlMatch = trimmed.match(URL_PATTERN);
   if (urlMatch) {
     return {
-      prefix: URL_PATH_TO_PREFIX[urlMatch[1].toLowerCase()],
-      uuid: urlMatch[2].toLowerCase(),
+      prefix: URL_PATH_TO_PREFIX[urlMatch[1]!.toLowerCase()]!,
+      uuid: urlMatch[2]!.toLowerCase(),
     };
   }
 
   const prefixMatch = trimmed.match(PREFIX_PATTERN);
   if (prefixMatch) {
     return {
-      prefix: prefixMatch[1].toLowerCase() as SearchPrefix,
-      uuid: prefixMatch[2].toLowerCase(),
+      prefix: prefixMatch[1]!.toLowerCase() as SearchPrefix,
+      uuid: prefixMatch[2]!.toLowerCase(),
     };
   }
 
   const legacyUrlMatch = trimmed.match(LEGACY_URL_PATTERN);
   if (legacyUrlMatch) {
     return {
-      prefix: URL_PATH_TO_PREFIX[legacyUrlMatch[1].toLowerCase()],
-      uuid: legacyUrlMatch[2],
+      prefix: URL_PATH_TO_PREFIX[legacyUrlMatch[1]!.toLowerCase()]!,
+      uuid: legacyUrlMatch[2]!,
     };
   }
 
   const legacyPrefixMatch = trimmed.match(LEGACY_PREFIX_PATTERN);
   if (legacyPrefixMatch) {
     return {
-      prefix: legacyPrefixMatch[1].toLowerCase() as SearchPrefix,
-      uuid: legacyPrefixMatch[2],
+      prefix: legacyPrefixMatch[1]!.toLowerCase() as SearchPrefix,
+      uuid: legacyPrefixMatch[2]!,
     };
   }
 

@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
   BasicRateLimiter,
@@ -148,8 +149,8 @@ class MangaFireExtension implements ExtensionImpl<typeof MangaFireConfig> {
       },
     );
 
-    const items = parseMangaList(data.data).map(
-      ({ subtitle, updatedAt, rank, metadata: _, ...item }): DiscoverSectionItem =>
+    const items = parseMangaList(data!.data).map(
+      ({ subtitle, updatedAt, rank, metadata: _metadata, ...item }): DiscoverSectionItem =>
         itemType === "featuredCarouselItem"
           ? {
               type: itemType,
@@ -174,7 +175,7 @@ class MangaFireExtension implements ExtensionImpl<typeof MangaFireConfig> {
 
     return {
       items,
-      metadata: data.meta?.has_more ? { page: page + 1 } : undefined,
+      metadata: data!.meta?.has_more ? { page: page + 1 } : undefined,
     };
   }
 
@@ -250,7 +251,7 @@ class MangaFireExtension implements ExtensionImpl<typeof MangaFireConfig> {
     }
 
     const [orderKey, direction] = (sortingOption?.id ?? "relevance:desc").split(":");
-    params.order = { [orderKey]: direction };
+    params.order = { [orderKey!]: direction };
     params.page = page;
     params.limit = 30;
 
@@ -261,8 +262,8 @@ class MangaFireExtension implements ExtensionImpl<typeof MangaFireConfig> {
     );
 
     return {
-      items: parseMangaList(data.data),
-      metadata: data.meta?.has_more ? { page: page + 1 } : undefined,
+      items: parseMangaList(data!.data),
+      metadata: data!.meta?.has_more ? { page: page + 1 } : undefined,
     };
   }
 
@@ -275,7 +276,7 @@ class MangaFireExtension implements ExtensionImpl<typeof MangaFireConfig> {
       },
     );
 
-    return parseMangaDetails(data.data, mangaId);
+    return parseMangaDetails(data!.data, mangaId);
   }
 
   async getChapters(sourceManga: SourceManga): Promise<Chapter[]> {
@@ -300,7 +301,7 @@ class MangaFireExtension implements ExtensionImpl<typeof MangaFireConfig> {
     );
 
     const rest = languages.flatMap((language, i) =>
-      Array.from({ length: (firstPages[i].meta?.last_page ?? 1) - 1 }, (_, n) => ({
+      Array.from({ length: (firstPages[i]!.meta?.last_page ?? 1) - 1 }, (_, n) => ({
         language,
         page: n + 2,
       })),
@@ -316,9 +317,11 @@ class MangaFireExtension implements ExtensionImpl<typeof MangaFireConfig> {
 
     return [
       ...languages.flatMap((language, i) =>
-        parseChapters(firstPages[i].data, sourceManga, language),
+        parseChapters(firstPages[i]!.data, sourceManga, language),
       ),
-      ...rest.flatMap(({ language }, i) => parseChapters(restPages[i].data, sourceManga, language)),
+      ...rest.flatMap(({ language }, i) =>
+        parseChapters(restPages[i]!.data, sourceManga, language),
+      ),
     ];
   }
 
@@ -334,7 +337,7 @@ class MangaFireExtension implements ExtensionImpl<typeof MangaFireConfig> {
     return {
       mangaId: chapter.sourceManga.mangaId,
       id: chapter.chapterId,
-      pages: data.data.pages.items.map((page) => page.url),
+      pages: data!.data.pages.items.map((page) => page.url),
     };
   }
 }

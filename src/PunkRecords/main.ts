@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
   BasicRateLimiter,
@@ -56,10 +57,8 @@ export class PunkRecordsExtension implements ExtensionImpl<typeof PunkRecordsCon
 
   async getDiscoverSectionItems(
     section: DiscoverSection,
-    metadata: unknown,
+    _metadata: unknown,
   ): Promise<PagedResults<DiscoverSectionItem>> {
-    void metadata;
-
     const [catalogue, homeHtml] = await Promise.all([
       this.fetchCatalogue(),
       section.id === PUNK_RECORDS_SECTIONS.LATEST
@@ -84,12 +83,9 @@ export class PunkRecordsExtension implements ExtensionImpl<typeof PunkRecordsCon
 
   async getSearchResults(
     query: SearchQuery<never>,
-    metadata: unknown,
-    sortingOption: SortingOption | undefined,
+    _metadata: unknown,
+    _sortingOption: SortingOption | undefined,
   ): Promise<PagedResults<SearchResultItem>> {
-    void metadata;
-    void sortingOption;
-
     const catalogue = await this.fetchCatalogue();
     return { items: this.parser.buildSearchResults(catalogue, query.title ?? "") };
   }
@@ -114,9 +110,7 @@ export class PunkRecordsExtension implements ExtensionImpl<typeof PunkRecordsCon
     };
   }
 
-  async getChapters(sourceManga: SourceManga, sinceDate?: Date): Promise<Chapter[]> {
-    void sinceDate;
-
+  async getChapters(sourceManga: SourceManga, _sinceDate?: Date): Promise<Chapter[]> {
     const [, buffer] = await Application.scheduleRequest({
       url: this.buildMangaUrl(sourceManga.mangaId),
       method: "GET",

@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {
   Chapter,
@@ -555,18 +556,18 @@ export async function processTitlesForUpdates(
           missingIds.map((mangaId) => fetchLatestUploadedChapter(mangaId)),
         );
         for (let k = 0; k < verifyResults.length; k++) {
-          const result = verifyResults[k];
+          const result = verifyResults[k]!;
           if (result.status === "fulfilled") {
-            const stored = mangaMap.get(missingIds[k]);
+            const stored = mangaMap.get(missingIds[k]!);
             const latestStored = stored?.mangaInfo?.additionalInfo?.latestUploadedChapter ?? null;
             // Skip when api reports no chapters or when the chapter id matches stored
             if (result.value === null || result.value === latestStored) {
-              idsToSkip.push(missingIds[k]);
+              idsToSkip.push(missingIds[k]!);
             }
             continue;
           }
           if (isNotFoundError(result.reason)) {
-            idsToSkip.push(missingIds[k]);
+            idsToSkip.push(missingIds[k]!);
           }
         }
       } else if (missingIds.length > VERIFY_MISSING_THRESHOLD) {

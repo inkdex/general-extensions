@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
   type Chapter,
@@ -101,7 +102,7 @@ export const parseChapters = ($: CheerioAPI, sourceManga: SourceManga): Chapter[
     const matches = title.match(floatRegex);
     if (matches && matches[matches.length - 1]) {
       chapNum = parseFloat(matches[matches.length - 1] ?? "0");
-      chapterType = title.slice(0, -matches[matches.length - 1].length).trim();
+      chapterType = title.slice(0, -matches[matches.length - 1]!.length).trim();
     }
     sortingIndex--;
     if (!(chapterType in chapterTypeToIdMap)) {
@@ -135,7 +136,7 @@ export const parseChapters = ($: CheerioAPI, sourceManga: SourceManga): Chapter[
   // i.e. Berserk has Prologue 1 etc. and then Chapter 1
   if (totalTypes > 1) {
     for (const chapter of chapters) {
-      chapter.volume = totalTypes + chapterTypeToIdMap[chapter.chapterType];
+      chapter.volume = totalTypes + chapterTypeToIdMap[chapter.chapterType]!;
     }
   }
 

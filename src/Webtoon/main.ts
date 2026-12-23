@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
   DiscoverSectionType,
@@ -44,7 +45,7 @@ export class WebtoonExtention extends WebtoonInfra implements ExtensionImpl<type
 
   getChapters(sourceManga: SourceManga): Promise<Chapter[]> {
     const titleUrl = new URL(`${BASE_URL}/${sourceManga.mangaId}`);
-    const titleId = titleUrl.queryItems!["title_no"].toString();
+    const titleId = titleUrl.queryItems!["title_no"]!.toString();
     const isCanvas = titleUrl.path.includes("/canvas/");
     const segment = isCanvas ? "canvas" : "webtoon";
 

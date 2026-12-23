@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+#
+# SPDX-License-Identifier: CC0-1.0
+
 name: Registry Management
 
 on:
@@ -6,14 +10,18 @@ on:
       - Bundle and Deploy
     types:
       - completed
-  workflow_dispatch:
+    branches:
+      - "*/stable"
+      - "*/testing"
+
+permissions: {}
 
 concurrency:
-  group: ${{ github.ref }}-${{ github.workflow }}
+  group: registry-management-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: true
 
 jobs:
-  registry-update:
+  registry-management:
     name: Registry Management
     runs-on: ubuntu-latest
     steps:
@@ -27,6 +35,8 @@ jobs:
       - name: Registry Management Workflow Dispatch
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPOSITORY: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
           gh api \
             --method POST \
@@ -34,5 +44,5 @@ jobs:
             -H 'X-GitHub-Api-Version: 2022-11-28' \
             /repos/inkdex/extensions/dispatches \
             -f 'event_type=registry-management' \
-            -F "client_payload[repository]=${{ github.repository }}" \
-            -F "client_payload[branch]=${{ github.ref_name }}"
+            -f "client_payload[repository]=$REPOSITORY" \
+            -f "client_payload[branch]=$BRANCH"

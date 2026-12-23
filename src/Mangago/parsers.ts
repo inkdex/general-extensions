@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
   ContentRating,
@@ -415,7 +416,7 @@ function parseChapterTitle(input: string): {
     const match = /^(\d+(?:\.\d+)?)/.exec(left);
     if (match) {
       chapter = Number(match[1]);
-      left = left.slice(match[1].length).trimStart();
+      left = left.slice(match[1]!.length).trimStart();
     }
   }
 
