@@ -30,7 +30,7 @@ export function buildThumbnailUrl(source?: ThumbnailSource): string {
 
 export function getContentTypeLabel(item: { medium: AtsuMedium; type: string }): string {
   if (item.medium === AtsuMedium.Novel) return "Novel";
-  return item.type === "Manwha" ? "Manhwa" : item.type;
+  return item.type;
 }
 
 export function splitContentTypes(contentTypes: readonly AtsuContentType[]): {

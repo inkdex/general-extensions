@@ -101,7 +101,7 @@ export const fetchHomeItems = async (
 
   // The home API combines its medium and type parameters with AND. Applying a
   // comic type there would incorrectly remove novels whose legacy type is Manga,
-  // Manwha, or Manhua, so mixed-medium pages are filtered locally instead.
+  // Manhwa, or Manhua, so mixed-medium pages are filtered locally instead.
   if (!includesNovels && comicTypes.length > 0) {
     url.setQueryItem("types", comicTypes.join(","));
   }
