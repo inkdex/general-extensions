@@ -19,7 +19,6 @@ export class AtsumaruSettingsForm extends Form {
     const adultMode = getAdultMode();
     const contentRatings = getContentRatings();
     const contentTypes = getContentTypes();
-
     return [
       Section(
         {

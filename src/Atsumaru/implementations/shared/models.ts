@@ -32,7 +32,7 @@ export enum AtsuContentRating {
 
 export enum AtsuComicType {
   Manga = "Manga",
-  Manhwa = "Manwha", // API spelling
+  Manhwa = "Manhwa",
   Manhua = "Manhua",
   OEL = "OEL",
 }
