@@ -28,6 +28,8 @@ jobs:
     steps:
       - name: Checkout Branch
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
       - name: Run Flaresolverr
         run: |
           docker run -d \
@@ -44,7 +46,14 @@ jobs:
       - name: Run Tests
         env:
           IGNORE_ERRORS: ${{ github.event_name == 'schedule' && '--ignoreErrors' || '' }}
-        run: npm test -- --flaresolverr http://127.0.0.1:8191/v1 $IGNORE_ERRORS
+        run: |
+          # Pull requests only test bumped extensions, unless BASE_VERSION was bumped
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] || git diff HEAD^ -- src/generic | grep -q '^+.*BASE_VERSION ='; then
+            npm test -- --flaresolverr http://127.0.0.1:8191/v1 $IGNORE_ERRORS
+          else
+            git diff --name-only --diff-filter=d -G 'version|export default' HEAD^ -- 'src/*/pbconfig.ts' |
+              cut -d/ -f2 | xargs -I{} npm test -- {} --flaresolverr http://127.0.0.1:8191/v1
+          fi
       - name: Upload Test Results
         if: ${{ github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@v7
