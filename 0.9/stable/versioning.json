@@ -1,8 +1,8 @@
 {
-  "buildTime": "2026-12-25T12:00:23.796Z",
+  "buildTime": "2026-12-25T17:39:19.306Z",
   "builtWith": {
-    "toolchain": "1.0.0-alpha.94",
-    "types": "1.0.0-alpha.94"
+    "toolchain": "1.0.0-alpha.95",
+    "types": "1.0.0-alpha.95"
   },
   "repository": {
     "name": "General Extensions (0.9)",
@@ -129,7 +129,7 @@
     {
       "name": "MangaDemon",
       "description": "Extension that pulls content from demonicscans.org.",
-      "version": "1.0.0-alpha.15",
+      "version": "1.0.0-alpha.16",
       "icon": "icon.png",
       "language": "en",
       "contentRating": "SAFE",
@@ -375,7 +375,7 @@
     {
       "name": "PunkRecords",
       "description": "Extension pour récupérer le contenu de punkrecordz.com.",
-      "version": "1.0.0-alpha.2",
+      "version": "1.0.0-alpha.3",
       "icon": "icon.png",
       "language": "fr",
       "contentRating": "SAFE",
