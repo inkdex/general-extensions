@@ -10,7 +10,9 @@ import { TestSuite, registerDefaultTests } from "./suite.js";
 
 export async function runTests(logger: TestLogger) {
   const suite = new TestSuite("Mangapill tests", logger);
-  registerDefaultTests(suite, Mangapill, sourceInfo);
+  registerDefaultTests(suite, Mangapill, sourceInfo, {
+    searchResultsProviding: { getSearchResults: [{ title: "one" }, undefined, undefined] },
+  });
 
   await suite.run();
 }
