@@ -10,7 +10,9 @@ import { TestSuite, registerDefaultTests } from "./suite.js";
 
 export async function runTests(logger: TestLogger) {
   const suite = new TestSuite("Roliascan tests", logger);
-  registerDefaultTests(suite, Roliascan, sourceInfo);
+  registerDefaultTests(suite, Roliascan, sourceInfo, {
+    searchResultsProviding: { getSearchResults: [{ title: "one" }, undefined, undefined] },
+  });
 
   await suite.run();
 }
