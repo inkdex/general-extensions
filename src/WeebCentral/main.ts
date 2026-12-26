@@ -20,12 +20,10 @@ import {
   type SearchResultItem,
   type SourceManga,
   type Tag,
-  type TagSection,
   type SortingOption,
 } from "@paperback/types";
 import * as cheerio from "cheerio";
 
-import { getState } from "../utils/state";
 import { SettingsForm, WeebCentralAdvancedSearchForm } from "./forms";
 import { getSearchTags, getShareUrl, isInvalidTags, newQuery } from "./helpers";
 import {
@@ -181,12 +179,9 @@ export class WeebCentralExtension implements ExtensionImpl<typeof WeebCentralCon
   }
 
   async getGenres(): Promise<Tag[]> {
-    let tags = getState<TagSection[]>("tags", []);
+    const tags = await getSearchTags();
     if (tags.length == 0) {
-      tags = await getSearchTags();
-      if (tags.length == 0) {
-        throw new Error("Tags not found");
-      }
+      throw new Error("Tags not found");
     }
     const genreTag = tags.find((tag) => (tag.id as TagSectionId) === TagSectionId.Genres);
     if (genreTag === undefined) {
