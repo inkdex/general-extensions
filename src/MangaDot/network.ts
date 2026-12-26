@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
   CloudflareError,
@@ -309,7 +310,7 @@ export class MangaDotApi {
         ...(query.metadata?.library?.length && {
           library: query.metadata?.library ?? "",
         }),
-        sortBy: sort,
+        sortBy: sort!,
         sortOrder: order ? order : "",
         content_rating: query.metadata?.contentRating ?? "",
         adult: query.metadata?.adult ?? getShowAdultStatus(),

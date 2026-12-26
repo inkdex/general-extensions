@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { fetchJSON } from "../../services/network";
 import { buildLegacyMappingUrl } from "./urls";
@@ -199,7 +200,7 @@ export async function resolveMangaIds(ids: string[]): Promise<Record<string, str
     const settled = await Promise.allSettled(inFlight.map((e) => e.promise));
     for (const [i, result] of settled.entries()) {
       if (result.status === "fulfilled") {
-        out[inFlight[i].id] = result.value;
+        out[inFlight[i]!.id] = result.value;
         continue;
       }
       // "Could not resolve legacy..." = absent on 200, so fall through. Anything else propagates.

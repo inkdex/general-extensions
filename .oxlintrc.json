@@ -1,13 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "rules": {
-    "typescript/consistent-type-imports": "error",
-    "eslint/no-unused-vars": [
-      "error",
-      {
-        "argsIgnorePattern": "^_",
-        "varsIgnorePattern": "^_"
-      }
-    ]
-  }
+    "typescript/consistent-type-imports": ["error", { "fixStyle": "inline-type-imports" }]
+  },
+  "ignorePatterns": ["src/tests/suite.ts"]
 }

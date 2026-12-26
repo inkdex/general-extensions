@@ -1,4 +1,7 @@
-.DS_Store
+# SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+#
+# SPDX-License-Identifier: CC0-1.0
+
 /node_modules
+
 /bundles
-/.idea

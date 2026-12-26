@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { distance as levenshtein } from "fastest-levenshtein";
 import { stemmer } from "stemmer";
@@ -207,7 +208,7 @@ export const relevanceScore = (title: string, query: PrecomputedQuery): number =
     const queryWord = query.words[k];
     let found = -1;
     for (let i = 0; i < titleWords.length; i++) {
-      if (stemmedWordSimilarity(queryWord, titleWords[i]) >= 0.7) {
+      if (stemmedWordSimilarity(queryWord!, titleWords[i]!) >= 0.7) {
         found = i;
         break;
       }
@@ -221,7 +222,7 @@ export const relevanceScore = (title: string, query: PrecomputedQuery): number =
     // Strictly increasing positions means in order, so skip the second sweep.
     let inOrder = true;
     for (let k = 1; k < matchIndices.length; k++) {
-      if (matchIndices[k] <= matchIndices[k - 1]) {
+      if (matchIndices[k]! <= matchIndices[k - 1]!) {
         inOrder = false;
         break;
       }
@@ -233,7 +234,7 @@ export const relevanceScore = (title: string, query: PrecomputedQuery): number =
       for (const queryWord of query.words) {
         let found = -1;
         for (let i = titlePos; i < titleWords.length; i++) {
-          if (stemmedWordSimilarity(queryWord, titleWords[i]) >= 0.7) {
+          if (stemmedWordSimilarity(queryWord, titleWords[i]!) >= 0.7) {
             found = i;
             break;
           }
@@ -287,7 +288,7 @@ const findAdjacentSequence = (titleWords: string[], queryWords: string[]): numbe
   for (let i = 0; i <= titleWords.length - queryWords.length; i++) {
     let allMatch = true;
     for (let j = 0; j < queryWords.length; j++) {
-      if (stemmedWordSimilarity(queryWords[j], titleWords[i + j]) < 0.7) {
+      if (stemmedWordSimilarity(queryWords[j]!, titleWords[i + j]!) < 0.7) {
         allMatch = false;
         break;
       }

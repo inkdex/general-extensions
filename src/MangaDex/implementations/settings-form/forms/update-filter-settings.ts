@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { Form, Section, SelectRow, ToggleRow, type FormSectionElement } from "@paperback/types";
 
@@ -34,7 +35,7 @@ const SKIP_COUNT_OPTIONS_NEW = skipCountOptions("new");
 const SKIP_COUNT_OPTIONS_UNREAD = skipCountOptions("unread");
 
 const parseSelectInt = (value: string[], fallback: number): number => {
-  const parsed = value.length ? parseInt(value[0], 10) : NaN;
+  const parsed = value.length ? parseInt(value[0]!, 10) : NaN;
   return isNaN(parsed) ? fallback : parsed;
 };
 

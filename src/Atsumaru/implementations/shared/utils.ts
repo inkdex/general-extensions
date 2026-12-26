@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { AtsuMedium, DOMAIN_CDN } from "./models";
 import type { AtsuComicType, AtsuContentType, AtsuSearchDocument } from "./models";
@@ -30,7 +31,7 @@ export function buildThumbnailUrl(source?: ThumbnailSource): string {
 
 export function getContentTypeLabel(item: { medium: AtsuMedium; type: string }): string {
   if (item.medium === AtsuMedium.Novel) return "Novel";
-  return item.type === "Manwha" ? "Manhwa" : item.type;
+  return item.type;
 }
 
 export function splitContentTypes(contentTypes: readonly AtsuContentType[]): {

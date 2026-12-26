@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
   ContentRating,
@@ -47,7 +48,7 @@ function getArrayAuthor(mangaData: MangaData): string {
 
 function getDate(date: string | null | undefined) {
   if (!date) return new Date();
-  return new Date(date.split(".")[0].split("+")[0].replace(" ", "T"));
+  return new Date(date.split(".")[0]!.split("+")[0]!.replace(" ", "T"));
 }
 
 function getRating(mangaData: MangaData) {

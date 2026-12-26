@@ -1,9 +1,11 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { SettingsFormProviding } from "@paperback/types";
 import type { Form } from "@paperback/types";
 
+import { AtsuComicType } from "../shared/models";
 import type { AtsuContentRating, AtsuContentType } from "../shared/models";
 import { AtsumaruSettingsForm } from "./forms";
 import { DEFAULT_CONTENT_RATINGS, DEFAULT_CONTENT_TYPES } from "./models";
@@ -32,9 +34,13 @@ export function setContentRatings(value: AtsuContentRating[]): void {
 }
 
 export function getContentTypes(): AtsuContentType[] {
-  return (
-    (Application.getState(CONTENT_TYPES_STATE_KEY) as AtsuContentType[] | undefined) ??
-    DEFAULT_CONTENT_TYPES
+  const stored = Application.getState(CONTENT_TYPES_STATE_KEY) as AtsuContentType[] | undefined;
+  if (!stored) return DEFAULT_CONTENT_TYPES;
+
+  // Older builds stored the misspelled "Manwha" id. Normalize it so it matches
+  // the API spelling ("Manhwa") used everywhere else.
+  return (stored as string[]).map((type) =>
+    type === "Manwha" ? AtsuComicType.Manhwa : (type as AtsuContentType),
   );
 }
 

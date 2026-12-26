@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { SourceManga } from "@paperback/types";
 import { ContentRating } from "@paperback/types";
@@ -16,7 +17,7 @@ export function parseMangaDetails(html: string, mangaId: string): SourceManga {
     throw new Error("Could not find Schema.org ComicSeries data in page");
   }
 
-  const schema = JSON.parse(scriptMatch[1]) as MangaTaroSchemaOrg;
+  const schema = JSON.parse(scriptMatch[1]!) as MangaTaroSchemaOrg;
 
   // extract numeric id from data-manga-id to upgrade slug-only mangaIds so getChapters works
   const slug = parseMangaId(mangaId).slug;
@@ -32,7 +33,7 @@ export function parseMangaDetails(html: string, mangaId: string): SourceManga {
   // full synopsis lives in a <p> inside the text-justify div
   const synopsisMatch = html.match(/class="[^"]*text-justify[^"]*"[^>]*>\s*<p>([\s\S]*?)<\/p>/);
   const rawSynopsis = synopsisMatch
-    ? synopsisMatch[1].replace(/<[^>]+>/g, "").trim()
+    ? synopsisMatch[1]!.replace(/<[^>]+>/g, "").trim()
     : (schema.description ?? "");
   // decode numeric html entities (&#8220;)
   const synopsis = rawSynopsis.replace(/&#(\d+);/g, (_, code: string) =>

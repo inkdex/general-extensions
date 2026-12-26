@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
   BasicRateLimiter,
@@ -304,7 +305,7 @@ export class AllMangaExtension implements ExtensionImpl<typeof AllMangaConfig> {
       new RegExp(`^https?:\\/\\/[^/]*(?:${mirrorHostsPattern})\\/manga\\/([^/?#]+)`, "i"),
     );
     if (urlMatch) {
-      id = decodeURIComponent(urlMatch[1]);
+      id = decodeURIComponent(urlMatch[1]!);
     } else if (query.toLowerCase().startsWith("id:")) {
       id = query.slice(3).trim();
     }

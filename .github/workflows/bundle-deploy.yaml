@@ -1,22 +1,29 @@
+# SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+#
+# SPDX-License-Identifier: CC0-1.0
+
 name: Bundle and Deploy
 
 on:
   push:
     branches:
       - "[0-9]+.[0-9]+/*"
-  workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: ${{ github.ref }}-${{ github.workflow }}
+  group: bundle-deploy-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   bundle-deploy:
     name: Bundle and Deploy
     runs-on: ubuntu-latest
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+      queue: max
     steps:
       - name: Checkout Branch
         uses: actions/checkout@v6

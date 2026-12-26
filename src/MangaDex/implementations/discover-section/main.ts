@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
   DiscoverSectionType,
@@ -84,7 +85,7 @@ export async function getDiscoverSections(): Promise<DiscoverSection[]> {
       sections.push({
         id: definition.id,
         title: definition.title,
-        type: SECTION_TYPE_MAP[definition.type],
+        type: SECTION_TYPE_MAP[definition.type]!,
       });
     }
   }

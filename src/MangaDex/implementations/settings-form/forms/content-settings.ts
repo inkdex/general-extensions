@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
   Form,
@@ -313,18 +314,18 @@ export class ContentSettingsForm extends Form {
   }
 
   async handleDiscoverThumbChange(value: string[]): Promise<void> {
-    setDiscoverThumbnail(value[0]);
+    setDiscoverThumbnail(value[0]!);
     Application.invalidateDiscoverSections();
     this.reloadForm();
   }
 
   async handleSearchThumbChange(value: string[]): Promise<void> {
-    setSearchThumbnail(value[0]);
+    setSearchThumbnail(value[0]!);
     this.reloadForm();
   }
 
   async handleMangaThumbChange(value: string[]): Promise<void> {
-    setMangaThumbnail(value[0]);
+    setMangaThumbnail(value[0]!);
     this.reloadForm();
   }
 }

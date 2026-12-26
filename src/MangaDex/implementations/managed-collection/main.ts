@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {
   ManagedCollection,
@@ -65,14 +66,14 @@ export async function applyManagedCollectionChanges(
     if (result.status === "rejected") {
       const e: unknown = result.reason;
       failures.push({
-        changeId: changes[i].id,
+        changeId: changes[i]!.id,
         reason: e instanceof Error ? e.message : String(e),
       });
     }
   });
 
   if (changes.length > 0 && failures.length === changes.length) {
-    throw new Error(`MangaDex collection update failed: ${failures[0].reason}`);
+    throw new Error(`MangaDex collection update failed: ${failures[0]!.reason}`);
   }
   return failures;
 }
@@ -98,7 +99,7 @@ export async function getManagedCollectionItems(
   }
 
   const wanted = new Set(collections.map((c) => c.id));
-  const ids = Object.keys(statusjson.statuses).filter((x) => wanted.has(statusjson.statuses[x]));
+  const ids = Object.keys(statusjson.statuses).filter((x) => wanted.has(statusjson.statuses[x]!));
 
   const manga = await fetchSourceManga(ids);
   return collections.map((collection) => ({

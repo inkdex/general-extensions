@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright © 2026 Inkdex */
+// SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { ExtensionInfo } from "@paperback/types";
 import { ContentRating, SourceIntents } from "@paperback/types";
@@ -7,7 +8,7 @@ import { ContentRating, SourceIntents } from "@paperback/types";
 export default {
   name: "Atsumaru",
   description: "Extension that pulls content from atsu.moe.",
-  version: "1.0.0-alpha.25",
+  version: "1.0.0-alpha.26",
   icon: "icon.png",
   language: "en",
   contentRating: ContentRating.EVERYONE,
