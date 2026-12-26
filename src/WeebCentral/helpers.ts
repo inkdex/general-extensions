@@ -5,7 +5,6 @@
 import { ContentRating, type Tag, type TagSection } from "@paperback/types";
 import * as cheerio from "cheerio";
 
-import { getState } from "../utils/state";
 import type { TagSectionId } from "./models";
 import { WC_DOMAIN } from "./models";
 import { fetchSearchPage, type Query } from "./network";
@@ -47,7 +46,7 @@ export function newQuery(key: string, value: string | string[]): Query {
 }
 
 export async function getSearchTags(): Promise<TagSection[]> {
-  let tags = getState<TagSection[]>("tags", []);
+  let tags = (Application.getState("tags") as TagSection[] | undefined) ?? [];
   if (tags.length > 0) {
     return tags;
   }
