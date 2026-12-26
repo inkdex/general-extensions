@@ -275,7 +275,7 @@ export class Filters {
       if (!grouped[categoryName]) {
         grouped[categoryName] = [];
       }
-      grouped[categoryName].push({
+      grouped[categoryName]!.push({
         name: tagName,
         series_count: seriesCount,
         is_adult: isAdult,
