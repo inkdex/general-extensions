@@ -78,7 +78,7 @@ export class LNoriExtension implements ExtensionImpl<typeof LNoriConfig> {
     _sortingOption: undefined,
   ): Promise<PagedResults<SearchResultItem>> {
     const html = await fetchHTML(`${DOMAIN}/library`);
-    return this.parser.parseSearch(html, query.title);
+    return this.parser.parseSearch(html, query.title.toLowerCase());
   }
 
   async getChapters(sourceManga: SourceManga): Promise<Chapter[]> {
