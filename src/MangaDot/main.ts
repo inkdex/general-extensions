@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
-  BasicRateLimiter,
-  CookieStorageInterceptor,
+  ContentRating,
   DiscoverSectionType,
   type AdvancedSearchForm,
   type Chapter,
@@ -20,77 +19,110 @@ import {
   type SearchResultItem,
   type SortingOption,
   type SourceManga,
-  type UpdateManager,
+  type Tag,
 } from "@paperback/types";
 
 import MangaDotAdvancedSearchForm from "./forms/search";
-import { SettingsForm } from "./forms/settings";
-import { DOMAIN, type PageMetadata, type SearchMetadata } from "./models";
-import { LogInManager, MangaDotApi, MangaDotInterceptor } from "./network";
+import {
+  getChaptersLanguage,
+  getDefaultMetadata,
+  getDiscoverySectionsOrder,
+  getFilters,
+  getMultipageStatus,
+  getRangeStatus,
+  getSectionOrigin,
+  getShowAdultStatus,
+  SettingsForm,
+  updateFilters,
+} from "./forms/settings";
+import { DOMAIN, RANGE, type PageMetadata, type SearchMetadata } from "./models";
+import {
+  apiUrl,
+  cloudflareCookies,
+  isLoggedIn,
+  loginCookies,
+  makeRequest,
+  MangaDotInterceptor,
+  rateLimiter,
+  refreshLogin,
+} from "./network";
 import {
   parseChapterPages,
   parseChapters,
-  parseMangaInfo,
-  parseSearch,
+  parseMangaDetails,
+  parseRangeSection,
+  parseRelations,
+  parseSearchResults,
   parseSection,
+  parseSuggestions,
+  parseVolumes,
   type SectionItemType,
 } from "./parsers";
 import type MangaDotConfig from "./pbconfig";
-import { defaultMetadata, Filters, getDiscoverySectionsOrder, getRangeStatus } from "./utils";
+import { deNormalizeId } from "./utils";
 
-export const MangaDotFilters = new Filters();
 export class MangaDotExtension implements ExtensionImpl<typeof MangaDotConfig> {
-  api = new MangaDotApi();
-  globalRateLimiter = new BasicRateLimiter("rateLimiter", {
-    numberOfRequests: 5,
-    bufferInterval: 1,
-    ignoreImages: true,
-  });
-  loginManager = new LogInManager(this.api);
   mainInterceptor = new MangaDotInterceptor("main");
-  cookieStorageInterceptor = new CookieStorageInterceptor({
-    storage: "stateManager",
-  });
 
   async initialise(): Promise<void> {
-    this.globalRateLimiter.registerInterceptor();
-    this.cookieStorageInterceptor.registerInterceptor();
-    this.loginManager.loginCookieStorageInterceptor.registerInterceptor();
+    if (isLoggedIn()) {
+      await refreshLogin();
+    }
+    rateLimiter.registerInterceptor();
+    cloudflareCookies.registerInterceptor();
+    loginCookies.registerInterceptor();
     this.mainInterceptor.registerInterceptor();
   }
 
   async getSettingsForm(): Promise<Form> {
-    await MangaDotFilters.checkFilters(this.api);
-    await this.loginManager.isLoggedInForcedCheck();
-    return new SettingsForm(this.api, await Application.getDefaultUserAgent(), this.loginManager);
+    await Promise.all([updateFilters(false), refreshLogin()]);
+    return new SettingsForm(await Application.getDefaultUserAgent());
   }
 
   async getMangaDetails(mangaId: string): Promise<SourceManga> {
-    const mangaInfo = await this.api.getMangaData(mangaId);
-    const volumes = (await this.api.getVolumes(mangaId)).map(
-      (volume) => `${DOMAIN}${volume.cover_url}`,
-    );
-    const relations = await this.api.getRelationsList(mangaId);
-    const suggestions = await this.api.getSuggestionsList(mangaId);
-    return parseMangaInfo(mangaInfo, volumes, relations, suggestions);
+    const [details, volumes, relations, suggestions] = await Promise.all([
+      makeRequest({ url: apiUrl(["api", "manga", mangaId]), method: "GET" }),
+      makeRequest({ url: apiUrl(["api", "manga", mangaId, "volumes"]), method: "GET" }),
+      makeRequest({ url: apiUrl(["api", "manga", mangaId, "relations"]), method: "GET" }),
+      makeRequest({ url: apiUrl(["api", "manga", mangaId, "suggestions"]), method: "GET" }),
+    ]);
+
+    const mangaInfo = parseMangaDetails(details);
+    return {
+      mangaId,
+      mangaInfo: {
+        ...mangaInfo,
+        artworkUrls: [...(mangaInfo.artworkUrls ?? []), ...parseVolumes(volumes)],
+        extras: [parseRelations(relations), parseSuggestions(suggestions)],
+        shareUrl: `${DOMAIN}/manga/${mangaId}`,
+      },
+    };
   }
 
   async getChapters(sourceManga: SourceManga): Promise<Chapter[]> {
-    const chapters = await this.api.getChapterList(sourceManga.mangaId);
-    return parseChapters(chapters, sourceManga);
+    const lang = getChaptersLanguage();
+    const body = await makeRequest({
+      url: apiUrl(
+        ["api", "manga", sourceManga.mangaId, "chapters", "list"],
+        lang.length > 0 ? { lang } : {},
+      ),
+      method: "GET",
+    });
+    return parseChapters(body).map((chapter) => ({ ...chapter, sourceManga }));
   }
 
   async getChapterDetails(chapter: Chapter): Promise<ChapterDetails> {
-    const pages = await this.api.getChapterPages(
-      chapter.chapterId,
-      chapter.sourceManga.mangaId,
-      chapter.additionalInfo?.upload,
-    );
-    return parseChapterPages(pages, chapter);
+    const mangaId = chapter.sourceManga.mangaId;
+    const path = chapter.additionalInfo?.upload === "trusted" ? "uploads" : "chapters";
+    const body = await makeRequest({
+      url: apiUrl(["api", path, chapter.chapterId, "images"]),
+      method: "GET",
+      headers: { referer: `${DOMAIN}/manga/${mangaId}` },
+    });
+    return { id: chapter.chapterId, mangaId, pages: parseChapterPages(body) };
   }
 
   async getDiscoverSections(): Promise<DiscoverSection[]> {
-    const isLogged = this.loginManager.isLoggedIn();
     const allSections: Record<string, DiscoverSection> = {
       most_viewed: {
         id: "most_viewed",
@@ -133,7 +165,7 @@ export class MangaDotExtension implements ExtensionImpl<typeof MangaDotConfig> {
         title: "Demographics",
         type: DiscoverSectionType.genres,
       },
-      ...(isLogged && {
+      ...(isLoggedIn() && {
         for_you: {
           id: "for_you",
           title: "For You",
@@ -146,44 +178,91 @@ export class MangaDotExtension implements ExtensionImpl<typeof MangaDotConfig> {
       .filter(Boolean);
   }
 
-  async processTitlesForUpdates(
-    updateManager: UpdateManager,
-    _lastUpdateDate?: Date,
-  ): Promise<void> {
-    const manga = updateManager.getQueuedItems();
-    if (manga.length > 0) {
-      await this.api.getMangaData(manga[0]!.mangaId);
-    }
+  private tagSection(tags: Tag[]): PagedResults<DiscoverSectionItem> {
+    return {
+      items: tags.map((tag): DiscoverSectionItem => ({
+        type: "genresCarouselItem",
+        searchQuery: {
+          title: "",
+          metadata: getDefaultMetadata(tag.id),
+        },
+        name: tag.title,
+        contentRating: ContentRating.EVERYONE,
+      })),
+    };
   }
 
   async getDiscoverSectionItems(
     section: DiscoverSection,
     metadata: PageMetadata | undefined,
   ): Promise<PagedResults<DiscoverSectionItem>> {
-    await MangaDotFilters.checkFilters(this.api);
+    await updateFilters(false);
 
     if (section.id === "genres") {
-      return this.api.getGenreSection();
+      return this.tagSection(getFilters().genre);
     }
     if (section.id === "demographics") {
-      return this.api.getDemographicSection();
+      return this.tagSection(getFilters().demographic);
     }
     if (section.id === "themes") {
-      return this.api.getThemesSection();
+      return this.tagSection(getFilters().themeAndContent);
     }
-    if (getRangeStatus()) {
-      if (section.id === "most_tracked") {
-        return this.api.getRangeSection("most_tracked");
-      }
-      if (section.id === "top_rated") {
-        return this.api.getRangeSection("top_rated");
-      }
-      if (section.id === "recently_added") {
-        return this.api.getRangeSection("recently_added");
-      }
+    if (getRangeStatus() && ["most_tracked", "top_rated", "recently_added"].includes(section.id)) {
+      // one entry per time range: the search shows the titles of the range
+      return {
+        items: RANGE.map((range): DiscoverSectionItem => ({
+          type: "genresCarouselItem",
+          searchQuery: {
+            title: "",
+            metadata: { range: range.id, sectionName: section.id },
+          },
+          name: range.title,
+          contentRating: ContentRating.EVERYONE,
+        })),
+      };
     }
+
     const page = metadata?.page ?? 1;
-    const sectionElements = await this.api.getSection(section.id, page);
+    const origin = getSectionOrigin();
+    const adult = getShowAdultStatus();
+
+    let url: string;
+    if (section.id === "most_viewed") {
+      url = apiUrl(["api", "search"], {
+        page: page.toString(),
+        origin,
+        sortBy: "views",
+        sortOrder: "desc",
+        adult,
+      });
+    } else if (section.id === "for_you") {
+      url = apiUrl(["api", "manga", "for-you"], {
+        origin,
+        adult,
+        limit: "100",
+        page: page.toString(),
+      });
+    } else if (section.id === "latest_updates") {
+      url = getMultipageStatus()
+        ? apiUrl(["api", "manga", "section", "latest-updates"], {
+            origin,
+            adult,
+            page: page.toString(),
+          })
+        : apiUrl(["api", "manga", "section"], {
+            id: "latest_updates",
+            origin,
+            adult,
+            limit: "100",
+          });
+    } else {
+      url = apiUrl(["api", "manga", "section", section.id.replaceAll("_", "-")], {
+        origin,
+        adult,
+        page: page.toString(),
+      });
+    }
+
     const itemTypes: Record<string, SectionItemType> = {
       most_viewed: "featuredCarouselItem",
       latest_updates: "chapterUpdatesCarouselItem",
@@ -192,7 +271,12 @@ export class MangaDotExtension implements ExtensionImpl<typeof MangaDotConfig> {
       recently_added: "simpleCarouselItem",
       for_you: "simpleCarouselItem",
     };
-    return parseSection(sectionElements, page, itemTypes[section.id] ?? "simpleCarouselItem");
+    const body = await makeRequest({ url, method: "GET" });
+    const { items, totalPages } = parseSection(body, itemTypes[section.id] ?? "simpleCarouselItem");
+    return {
+      items,
+      metadata: totalPages !== undefined && totalPages > page ? { page: page + 1 } : undefined,
+    };
   }
 
   async cloudflareBypassCompleted(
@@ -206,7 +290,7 @@ export class MangaDotExtension implements ExtensionImpl<typeof MangaDotConfig> {
         cookie.name.startsWith("_cf") ||
         cookie.name.startsWith("__cf")
       ) {
-        this.cookieStorageInterceptor.setCookie(cookie);
+        cloudflareCookies.setCookie(cookie);
       }
     }
   }
@@ -214,9 +298,8 @@ export class MangaDotExtension implements ExtensionImpl<typeof MangaDotConfig> {
   async getAdvancedSearchForm(
     searchQuery: SearchQuery<SearchMetadata>,
   ): Promise<AdvancedSearchForm> {
-    await MangaDotFilters.checkFilters(this.api);
-    await this.loginManager.isLoggedInForcedCheck();
-    return new MangaDotAdvancedSearchForm(searchQuery, this.loginManager);
+    await Promise.all([updateFilters(false), refreshLogin()]);
+    return new MangaDotAdvancedSearchForm(searchQuery);
   }
 
   async getSearchResults(
@@ -224,20 +307,62 @@ export class MangaDotExtension implements ExtensionImpl<typeof MangaDotConfig> {
     metadata: PageMetadata | undefined,
     sortingOption: SortingOption,
   ): Promise<PagedResults<SearchResultItem>> {
-    let sorting = sortingOption;
-    sorting.id = sorting.id.split(query.title.length > 0 ? "#title" : "#empty")[0]!;
     const page = metadata?.page ?? 1;
-    if (query.metadata === undefined) {
-      query.metadata = defaultMetadata();
+    const searchMetadata = query.metadata ?? getDefaultMetadata();
+
+    // a time range of a section (see getDiscoverSectionItems): the titles come from the section
+    if (searchMetadata.range && searchMetadata.sectionName) {
+      const body = await makeRequest({
+        url: apiUrl(["api", "manga", "section"], {
+          id: searchMetadata.sectionName,
+          origin: getSectionOrigin(),
+          adult: getShowAdultStatus(),
+          range: searchMetadata.range,
+          limit: "100",
+        }),
+        method: "GET",
+      });
+      return { items: parseRangeSection(body), metadata: undefined };
     }
-    if (query.metadata.range && query.metadata.sectionName) {
-      return this.api.MangaSectionRequestToSearchResponse(
-        query.metadata.sectionName,
-        query.metadata.range,
-      );
-    }
-    const search = await this.api.getSearch(query, page, sorting);
-    return parseSearch(search, metadata);
+
+    const tagQuery = ([id, state]: [string, "included" | "excluded"]) =>
+      state === "excluded" ? `-${deNormalizeId(id)}` : deNormalizeId(id);
+    const genres = Object.entries({
+      ...searchMetadata.genres,
+      ...searchMetadata.demographic,
+      ...searchMetadata.more,
+      ...searchMetadata.themes,
+    }).map(tagQuery);
+    const tags = Object.entries({ ...searchMetadata.tag }).map(tagQuery);
+
+    const sortId = sortingOption.id.split(query.title.length > 0 ? "#title" : "#empty")[0]!;
+    const [sortBy, sortOrder] = sortId.split("$");
+
+    const body = await makeRequest({
+      url: apiUrl(["api", "search"], {
+        ...(query.title && { search: query.title }),
+        page: page.toString(),
+        ...(genres.length && { genres: genres.join(",") }),
+        ...(tags.length && { tags: tags.join(",") }),
+        ...(searchMetadata.origin?.length && {
+          origin: searchMetadata.origin.join(",").replaceAll("&", ","),
+        }),
+        ...(searchMetadata.status?.length && { status: searchMetadata.status }),
+        ...(searchMetadata.author?.length && { author: searchMetadata.author.join(",") }),
+        ...(searchMetadata.artist?.length && { artist: searchMetadata.artist.join(",") }),
+        ...(searchMetadata.chapters?.length && { min_chapters: searchMetadata.chapters }),
+        ...(searchMetadata.rating?.length && { min_rating: searchMetadata.rating }),
+        ...(searchMetadata.volume?.length && { volumes: searchMetadata.volume }),
+        ...(searchMetadata.library?.length && { library: searchMetadata.library }),
+        sortBy: sortBy!,
+        sortOrder: sortOrder ? sortOrder : "",
+        content_rating: searchMetadata.contentRating ?? "",
+        adult: searchMetadata.adult ?? getShowAdultStatus(),
+      }),
+      method: "GET",
+    });
+    const { items, totalPages } = parseSearchResults(body);
+    return { items, metadata: totalPages > page ? { page: page + 1 } : undefined };
   }
 
   async getSortingOptions(query: SearchQuery<SearchMetadata>): Promise<SortingOption[]> {

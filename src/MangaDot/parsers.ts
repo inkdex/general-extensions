@@ -5,28 +5,35 @@
 import {
   ContentRating,
   type Chapter,
-  type ChapterDetails,
   type DiscoverSectionItem,
+  type MangaInfo,
   type MangaInfoRelationSection,
-  type PagedResults,
   type SearchResultItem,
-  type SourceManga,
+  type Tag,
 } from "@paperback/types";
 
 import {
   DOMAIN,
+  GENRE_CATEGORY,
   type ChapterListResponse,
   type ChapterPagesResponse,
+  type GenreFilters,
   type ItemInfo,
   type ItemInfoElements,
+  type Languages,
   type MangaData,
   type MangaDataResponse,
   type MangaRelations,
   type MangaSection,
   type MangaSectionItem,
   type MangaSuggestions,
-  type PageMetadata,
+  type Profile,
+  type ProfileSettings,
   type SearchResponse,
+  type SearchSuggestionsResponse,
+  type TagItem,
+  type TagsRequest,
+  type Volumes,
 } from "./models";
 import { generateTagElement } from "./utils";
 
@@ -68,144 +75,130 @@ function getRating(mangaData: MangaData) {
   }
 }
 
-function parseSuggestion(elements: MangaSuggestions): MangaInfoRelationSection {
-  return {
-    type: "relation",
-    id: "suggestions",
-    title: "Suggestions",
-    items: elements.suggestions
-      ? elements.suggestions.map((element) => ({
-          id: element.id.toString(),
-          title: element.title,
-          imageUrl: `${DOMAIN}${element.photo}`,
-          subtitle: element.title_romanized,
-        }))
-      : [],
-  };
-}
+/** The manga ids and the cover urls of the related titles of a manga. */
+export function parseRelations(body: string): MangaInfoRelationSection {
+  const elements = JSON.parse(body) as MangaRelations;
+  const related = (
+    list: { id: number; title: string; photo: string }[] | undefined,
+    label: string,
+  ) =>
+    (list ?? []).map((element) => ({
+      id: element.id.toString(),
+      title: element.title,
+      imageUrl: `${DOMAIN}${element.photo}`,
+      subtitle: label,
+    }));
 
-function parseRelations(elements: MangaRelations): MangaInfoRelationSection {
   return {
     type: "relation",
     id: "relation",
     title: "Relations",
     items: [
-      ...(elements.relations && elements.relations.prequel
-        ? elements.relations.prequel.map((element) => ({
-            id: element.id.toString(),
-            title: element.title,
-            imageUrl: `${DOMAIN}${element.photo}`,
-            subtitle: "Prequel",
-          }))
-        : []),
-      ...(elements.relations && elements.relations.sequel
-        ? elements.relations.sequel.map((element) => ({
-            id: element.id.toString(),
-            title: element.title,
-            imageUrl: `${DOMAIN}${element.photo}`,
-            subtitle: "Sequel",
-          }))
-        : []),
+      ...related(elements.relations?.prequel, "Prequel"),
+      ...related(elements.relations?.sequel, "Sequel"),
     ],
   };
 }
 
-export async function parseMangaInfo(
-  manga: MangaDataResponse,
-  volumes: string[],
-  relations: MangaRelations,
-  suggestions: MangaSuggestions,
-): Promise<SourceManga> {
-  const mangaRelations = parseRelations(relations);
-  const mangaSuggestions = parseSuggestion(suggestions);
-  const mangaInfo = manga.manga;
+export function parseSuggestions(body: string): MangaInfoRelationSection {
+  const elements = JSON.parse(body) as MangaSuggestions;
   return {
-    mangaId: mangaInfo.id.toString(),
-    mangaInfo: {
-      thumbnailUrl: `${DOMAIN}${mangaInfo.photo}`,
-      synopsis: mangaInfo.description,
-      primaryTitle: mangaInfo.title,
-      secondaryTitles: parseStringArray(mangaInfo.alt_titles),
-      isWebtoon: mangaInfo.is_longstrip ? mangaInfo.is_longstrip : false,
-      contentRating: getRating(mangaInfo),
-      status: mangaInfo.status,
-      extras: [mangaRelations, mangaSuggestions],
-      artist: parseStringArray(mangaInfo.artists).join(","),
-      author: getArrayAuthor(mangaInfo),
-      bannerUrl: mangaInfo.banner_image != null ? `${DOMAIN}${mangaInfo.banner_image}` : undefined,
-      artworkUrls: [
-        ...(mangaInfo.banner_image != null ? [`${DOMAIN}${mangaInfo.banner_image}`] : []),
-        ...volumes,
-      ],
-
-      rating: mangaInfo.avg_rating ? mangaInfo.avg_rating / 10 : 0,
-      tagGroups: [
-        {
-          id: "genres",
-          title: "Genres",
-          tags: mangaInfo.genres.map((genre) => generateTagElement(genre)),
-        },
-      ],
-      shareUrl: `${DOMAIN}/manga/${mangaInfo.id}`,
-    },
+    type: "relation",
+    id: "suggestions",
+    title: "Suggestions",
+    items: (elements.suggestions ?? []).map((element) => ({
+      id: element.id.toString(),
+      title: element.title,
+      imageUrl: `${DOMAIN}${element.photo}`,
+      subtitle: element.title_romanized,
+    })),
   };
 }
 
-export const parseChapters = (
-  chapterList: ChapterListResponse[],
-  manga: SourceManga,
-): Chapter[] => {
-  return chapterList.map((chapter) => {
-    return {
-      chapterId: chapter.id.toString(),
-      sourceManga: manga,
-      langCode: chapter.language,
-      chapNum: chapter.chapter_number ?? 0,
-      title: chapter.chapter_title,
-      version: chapter.group_name,
-      volume: chapter.volume_number ?? 0,
-      sortingIndex: chapter.chapter_number ?? 0,
-      publishDate: getDate(chapter.date_added),
-      creationDate: getDate(chapter.date_added),
-      additionalInfo: { upload: chapter.uploader_upload_status?.toString() ?? "" },
-    };
-  });
-};
+export function parseVolumes(body: string): string[] {
+  return (JSON.parse(body) as Volumes[]).map((volume) => `${DOMAIN}${volume.cover_url}`);
+}
 
-export const parseSearch = (
-  results: SearchResponse,
-  metadata: PageMetadata | undefined,
-): PagedResults<SearchResultItem> => {
-  const searchResults: SearchResultItem[] = [];
-  const page = metadata?.page ?? 1;
-  results.manga_list.forEach((result) => {
-    searchResults.push({
+/** The relations, the suggestions, the volume covers and the share url are added by the caller. */
+export function parseMangaDetails(body: string): Omit<MangaInfo, "shareUrl" | "extras"> {
+  const manga = (JSON.parse(body) as MangaDataResponse).manga;
+  if (!manga?.title) throw new Error("No title found in the details of the manga");
+
+  return {
+    thumbnailUrl: `${DOMAIN}${manga.photo}`,
+    synopsis: manga.description,
+    primaryTitle: manga.title,
+    secondaryTitles: parseStringArray(manga.alt_titles),
+    isWebtoon: manga.is_longstrip ? manga.is_longstrip : false,
+    contentRating: getRating(manga),
+    status: manga.status,
+    artist: parseStringArray(manga.artists).join(","),
+    author: getArrayAuthor(manga),
+    bannerUrl: manga.banner_image != null ? `${DOMAIN}${manga.banner_image}` : undefined,
+    artworkUrls: manga.banner_image != null ? [`${DOMAIN}${manga.banner_image}`] : [],
+    rating: manga.avg_rating ? manga.avg_rating / 10 : 0,
+    tagGroups: [
+      {
+        id: "genres",
+        title: "Genres",
+        tags: manga.genres.map((genre) => generateTagElement(genre)),
+      },
+    ],
+  };
+}
+
+/** `sourceManga` is added by the caller. */
+export function parseChapters(body: string): Omit<Chapter, "sourceManga">[] {
+  return (JSON.parse(body) as ChapterListResponse[]).map((chapter) => ({
+    chapterId: chapter.id.toString(),
+    langCode: chapter.language,
+    chapNum: chapter.chapter_number ?? 0,
+    title: chapter.chapter_title,
+    version: chapter.group_name,
+    volume: chapter.volume_number ?? 0,
+    sortingIndex: chapter.chapter_number ?? 0,
+    publishDate: getDate(chapter.date_added),
+    creationDate: getDate(chapter.date_added),
+    additionalInfo: { upload: chapter.uploader_upload_status?.toString() ?? "" },
+  }));
+}
+
+/** The caller compares `totalPages` with the page it requested. */
+export function parseSearchResults(body: string): {
+  items: SearchResultItem[];
+  totalPages: number;
+} {
+  const results = JSON.parse(body) as SearchResponse;
+  return {
+    items: results.manga_list.map((result) => ({
       mangaId: result.id.toString(),
       title: result.title,
       subtitle: getArrayAuthor(result),
       imageUrl: `${DOMAIN}${result.photo}`,
       contentRating: getRating(result),
-    });
-  });
-  return {
-    items: searchResults,
-    metadata: results.pagination.total_pages > page ? { page: page + 1 } : undefined,
+    })),
+    totalPages: results.pagination.total_pages,
   };
-};
+}
 
-export const parseChapterPages = (
-  pages: ChapterPagesResponse,
-  chapter: Chapter,
-): ChapterDetails => {
+export function parseChapterPages(body: string): string[] {
+  const pages = JSON.parse(body) as ChapterPagesResponse;
   if (!pages?.images || !Array.isArray(pages.images)) {
-    throw new Error("pages.images doesn't exist");
+    throw new Error("No images found in the chapter");
   }
-  return {
-    id: chapter.chapterId,
-    mangaId: chapter.sourceManga.mangaId,
-    pages: pages.images.map((image) => `${DOMAIN}${image.url}`),
-  };
-};
+  return pages.images.map((image) => `${DOMAIN}${image.url}`);
+}
+
+/** The most tracked / top rated / recently added titles of a time range. */
+export function parseRangeSection(body: string): SearchResultItem[] {
+  return (JSON.parse(body) as MangaSection).items.map((manga) => ({
+    mangaId: manga.id.toString(),
+    title: manga.title,
+    subtitle: `Ch. ${manga.chapter_count} | ★ ${manga.avg_rating}`,
+    imageUrl: `${DOMAIN}${manga.photo}`,
+    contentRating: manga.is_blurworthy ? ContentRating.ADULT : ContentRating.EVERYONE,
+  }));
+}
 
 export type SectionItemType =
   | "simpleCarouselItem"
@@ -213,11 +206,16 @@ export type SectionItemType =
   | "prominentCarouselItem"
   | "featuredCarouselItem";
 
-export const parseSection = (
-  sectionElements: SearchResponse | MangaSection,
-  page: number,
+/**
+ * The response of a section is a search response or a list of items. `totalPages` is only known
+ * for the first one: the caller compares it with the page it requested.
+ */
+export function parseSection(
+  body: string,
   type: SectionItemType,
-): PagedResults<DiscoverSectionItem> => {
+): { items: DiscoverSectionItem[]; totalPages?: number } {
+  const sectionElements = JSON.parse(body) as SearchResponse | MangaSection;
+
   let sectionItems: MangaData[] | MangaSectionItem[] = [];
   const isMangaData = "manga_list" in sectionElements;
   if (isMangaData) {
@@ -296,9 +294,89 @@ export const parseSection = (
         };
     }
   });
+
   return {
     items,
-    metadata:
-      isMangaData && sectionElements.pagination.total_pages > page ? { page: page + 1 } : undefined,
+    totalPages: isMangaData ? sectionElements.pagination.total_pages : undefined,
   };
-};
+}
+
+/** The genres of the website, sorted and grouped by category. */
+export function parseGenres(body: string): Omit<GenreFilters, "language"> {
+  const genres = JSON.parse(body) as string[];
+  genres.sort((a, b) => a.localeCompare(b));
+
+  const grouped: Omit<GenreFilters, "language"> = {
+    demographic: [],
+    genre: [],
+    themeAndContent: [],
+    more: [],
+  };
+  for (const genre of genres) {
+    switch (GENRE_CATEGORY[genre]) {
+      case "Demographic":
+        grouped.demographic.push(generateTagElement(genre));
+        break;
+      case "Genre":
+        grouped.genre.push(generateTagElement(genre));
+        break;
+      case "Theme & content":
+        grouped.themeAndContent.push(generateTagElement(genre));
+        break;
+      default:
+        grouped.more.push(generateTagElement(genre));
+        break;
+    }
+  }
+  return grouped;
+}
+
+/** The languages of the chapters, with "All" (empty id) first. */
+export function parseLanguages(body: string): Tag[] {
+  const languages = (JSON.parse(body) as Languages).languages;
+  return [
+    { id: "", title: "All" },
+    ...languages.map((language): Tag => ({ id: language.code, title: language.name })),
+  ];
+}
+
+/** The tags of the website grouped by the name of their category. */
+export function parseTagCatalog(body: string): Record<string, TagItem[]> {
+  const catalog = JSON.parse(body) as TagsRequest;
+  const categories = catalog.categories ?? [];
+
+  const grouped: Record<string, TagItem[]> = { Genres: [] };
+  for (const category of categories) {
+    grouped[category] = [];
+  }
+  for (const [, name, , categoryIndex, seriesCount, isAdult] of catalog.terms ?? []) {
+    let categoryName = "Other";
+    if (categoryIndex === -1) {
+      categoryName = "Genres";
+    } else if (typeof categoryIndex === "number" && categories[categoryIndex]) {
+      categoryName = categories[categoryIndex];
+    }
+    (grouped[categoryName] ??= []).push({
+      name,
+      series_count: seriesCount,
+      is_adult: Boolean(isAdult),
+    });
+  }
+  return grouped;
+}
+
+/** The username of the logged in account, or undefined when nobody is logged in. */
+export function parseProfile(body: string): string | undefined {
+  const username = (JSON.parse(body) as Partial<Profile> | null)?.profile?.username;
+  return username && username.length > 0 ? username : undefined;
+}
+
+/** The tags the account chose to hide. */
+export function parseProfileSettings(body: string): string[] {
+  return (JSON.parse(body) as ProfileSettings).hidden_terms;
+}
+
+/** The names suggested for an author or an artist search. */
+export function parsePeopleSuggestions(body: string): string[] {
+  return (JSON.parse(body) as SearchSuggestionsResponse).suggestions;
+}

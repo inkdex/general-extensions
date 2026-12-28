@@ -18,7 +18,6 @@ import {
   type SearchQuery,
 } from "@paperback/types";
 
-import { MangaDot, MangaDotFilters } from "../main";
 import {
   ADULT_FILTER,
   CHAPTERS_NUM,
@@ -31,14 +30,17 @@ import {
   type SearchMetadata,
   type TagItem,
 } from "../models";
-import type { LogInManager } from "../network";
+import { apiUrl, isLoggedIn, makeRequest } from "../network";
+import { parsePeopleSuggestions } from "../parsers";
+import { deNormalizeId, generateTagElement, normalizeId } from "../utils";
 import {
-  defaultMetadata,
-  deNormalizeId,
-  generateTagElement,
+  categoryRowId,
+  getDefaultMetadata,
+  getFilters,
   getShowAdultStatus,
-  normalizeId,
-} from "../utils";
+  getTagCategories,
+} from "./settings";
+
 const PROXY_HANDLERS = {
   handle_: "onHandleDynamicTag",
 } as const;
@@ -57,14 +59,12 @@ class MangaDotAdvancedSearchForm extends AdvancedSearchForm {
 
   private searchMetadata: SearchMetadata;
   private origin: string[] = [""];
-  private login: LogInManager;
-  constructor(searchQuery: SearchQuery<SearchMetadata>, login: LogInManager) {
+  constructor(searchQuery: SearchQuery<SearchMetadata>) {
     super();
-    this.login = login;
     if (searchQuery.metadata !== undefined) {
       this.searchMetadata = searchQuery.metadata;
     } else {
-      this.searchMetadata = defaultMetadata();
+      this.searchMetadata = getDefaultMetadata();
     }
     this.origin =
       this.searchMetadata.origin && this.searchMetadata.origin.length > 0
@@ -128,7 +128,7 @@ class MangaDotAdvancedSearchForm extends AdvancedSearchForm {
           items: RATING,
           onSelect: Application.Selector(this as MangaDotAdvancedSearchForm, "handleMinRating"),
         }),
-        ...(this.login.isLoggedIn()
+        ...(isLoggedIn()
           ? [
               MenuRow("stat", {
                 title: "In Library",
@@ -141,7 +141,7 @@ class MangaDotAdvancedSearchForm extends AdvancedSearchForm {
         SelectRow("language", {
           title: "Language",
           value: this.searchMetadata.language ?? [""],
-          options: MangaDotFilters.getFilters().language,
+          options: getFilters().language,
           minItemCount: 1,
           maxItemCount: 1,
           onValueChange: Application.Selector(this as MangaDotAdvancedSearchForm, "handleLanguage"),
@@ -163,8 +163,8 @@ class MangaDotAdvancedSearchForm extends AdvancedSearchForm {
   }
 
   getTagsFilter(): FormItemElement<unknown>[] {
-    return Object.entries(MangaDotFilters.getTags()).map(([categoryName, tags]) => {
-      const rowId = categoryName.toLowerCase().replace(/[^a-z0-9]/g, "_");
+    return Object.entries(getTagCategories()).map(([categoryName, tags]) => {
+      const rowId = categoryRowId(categoryName);
       const itemsArray = tags.map((tag: TagItem) => ({
         id: normalizeId(tag.name),
         title: tag.name,
@@ -336,8 +336,11 @@ class AuthorFilter extends AdvancedSearchForm {
   async handleAuthorLabel(value: string): Promise<void> {
     this.searchedValue = value;
     if (value.length > 2) {
-      const authors = await MangaDot.api.getAuthor(value);
-      this.authorFiltered = authors.suggestions;
+      const body = await makeRequest({
+        url: apiUrl(["api", "manga", "people-suggest"], { kind: "author", q: value }),
+        method: "GET",
+      });
+      this.authorFiltered = parsePeopleSuggestions(body);
     }
   }
 }
@@ -417,8 +420,11 @@ class ArtistFilter extends AdvancedSearchForm {
   async handleArtistLabel(value: string): Promise<void> {
     this.searchedValue = value;
     if (value.length > 2) {
-      const artists = await MangaDot.api.getArtist(value);
-      this.artistsFiltered = artists.suggestions;
+      const body = await makeRequest({
+        url: apiUrl(["api", "manga", "people-suggest"], { kind: "artist", q: value }),
+        method: "GET",
+      });
+      this.artistsFiltered = parsePeopleSuggestions(body);
     }
   }
 }

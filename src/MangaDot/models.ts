@@ -309,13 +309,9 @@ export type ItemInfo = {
 
 export type ItemInfoElements = [ItemInfo] | [ItemInfo, ItemInfo];
 
-export interface ApiRequestConfig {
-  path: string | string[];
-  query?: Record<string, string | string[]>;
-  headers?: Record<string, string>;
-}
+export type SectionOrderItem = { id: string; title: string };
 
-export const discoverySections = [
+export const discoverySections: SectionOrderItem[] = [
   { id: "most_viewed", title: "Most Viewed" },
   { id: "top_rated", title: "Top Rated" },
   { id: "most_tracked", title: "Most Tracked Comics" },
@@ -333,11 +329,6 @@ export interface TagItem {
   is_adult: boolean;
 }
 
-export interface CategoryGroup {
-  category: string;
-  tags: TagItem[];
-}
-
 export interface ProfileSettings {
   hidden_terms: string[];
 }
@@ -350,4 +341,56 @@ export interface TagsRequest {
   terms: TagTermTuple[];
 }
 
-export type CategorizedTagsMap = Record<string, TagItem[]>;
+/** Genres, tags and languages offered by the website, cached by `updateFilters`. */
+export type GenreFilters = {
+  demographic: Tag[];
+  genre: Tag[];
+  themeAndContent: Tag[];
+  more: Tag[];
+  language: Tag[];
+};
+
+/** How long the cached genres, tags and languages are used before being fetched again. */
+export const FILTERS_CACHE_SECONDS = 172800;
+
+/** Category of the genres that are not listed here: "More". */
+export const GENRE_CATEGORY: Record<string, "Demographic" | "Genre" | "Theme & content"> = {
+  Shounen: "Demographic",
+  Seinen: "Demographic",
+  Shoujo: "Demographic",
+  Josei: "Demographic",
+  Kids: "Demographic",
+
+  Action: "Genre",
+  Adventure: "Genre",
+  Comedy: "Genre",
+  Drama: "Genre",
+  Fantasy: "Genre",
+  Horror: "Genre",
+  Mystery: "Genre",
+  Romance: "Genre",
+  "Sci-Fi": "Genre",
+  "Slice of Life": "Genre",
+  Sports: "Genre",
+  Thriller: "Genre",
+  Tragedy: "Genre",
+  Psychological: "Genre",
+  Supernatural: "Genre",
+  Mecha: "Genre",
+  Historical: "Genre",
+
+  Isekai: "Theme & content",
+  Ecchi: "Theme & content",
+  Harem: "Theme & content",
+  "Martial Arts": "Theme & content",
+  "School Life": "Theme & content",
+  Magic: "Theme & content",
+  Military: "Theme & content",
+  Music: "Theme & content",
+  Demons: "Theme & content",
+  Vampire: "Theme & content",
+  Game: "Theme & content",
+  Cooking: "Theme & content",
+  Medical: "Theme & content",
+  Webtoon: "Theme & content",
+};
