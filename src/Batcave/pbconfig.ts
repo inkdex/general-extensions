@@ -20,7 +20,7 @@ export default {
   badges: [
     ContentSourceBadge.Aggregator,
     ContentFormatBadge.Comics,
-    ContentReleaseSpeedBadge.Simul,
+    ContentReleaseSpeedBadge.Fast,
     ContentImageQualityBadge.Best,
   ],
   capabilities: [
