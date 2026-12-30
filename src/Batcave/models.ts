@@ -11,10 +11,6 @@ import type {
 
 export const DOMAIN = "https://batcave.biz";
 
-// Discovery sections share the homepage; keep its response briefly so
-// Popular, New Comics and Genres don't fetch it separately.
-export const DISCOVERY_CACHE_MS = 60_000;
-
 export interface Metadata extends JSONObject {
   genreUrl?: string;
   genres?: Record<string, "included" | "excluded">;

@@ -21,7 +21,6 @@ import {
 
 import { BatcaveAdvancedSearchForm } from "./forms";
 import {
-  DISCOVERY_CACHE_MS,
   DOMAIN,
   GENRES,
   GENRE_FILTERS,
@@ -45,9 +44,6 @@ import {
 import pbConfig from "./pbconfig";
 import { solveProofOfWork } from "./utils";
 class BatcaveExtension implements ExtensionImpl<typeof pbConfig> {
-  // Shares the homepage request between the discovery sections that need it.
-  private discoveryPages = new Map<string, { promise: Promise<string>; expiresAt: number }>();
-
   async initialise(): Promise<void> {
     rateLimiter.registerInterceptor();
     cookieStorageInterceptor.registerInterceptor();
@@ -112,25 +108,7 @@ class BatcaveExtension implements ExtensionImpl<typeof pbConfig> {
     const url =
       metadata?.nextPageUrl ??
       (section.id === "catalogue_section" ? `${DOMAIN}/comix` : `${DOMAIN}/`);
-    let body: string;
-    if (metadata?.nextPageUrl) {
-      body = await makeRequest({ url: url, method: "GET" });
-    } else {
-      const cached = this.discoveryPages.get(url);
-      if (cached && cached.expiresAt > Date.now()) {
-        body = await cached.promise;
-      } else {
-        const promise = makeRequest({ url: url, method: "GET" });
-        const entry = { promise: promise, expiresAt: Date.now() + DISCOVERY_CACHE_MS };
-        this.discoveryPages.set(url, entry);
-        promise.catch(() => {
-          if (this.discoveryPages.get(url) === entry) {
-            this.discoveryPages.delete(url);
-          }
-        });
-        body = await promise;
-      }
-    }
+    const body = await makeRequest({ url: url, method: "GET" });
 
     if (section.id === "genres") {
       const liveGenres = parseGenres(body);
