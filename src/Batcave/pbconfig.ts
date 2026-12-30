@@ -2,6 +2,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {
+  ContentFormatBadge,
+  ContentImageQualityBadge,
+  ContentReleaseSpeedBadge,
+  ContentSourceBadge,
+} from "@inkdex/extension-badges";
 import { ContentRating, SourceIntents, type ExtensionInfo } from "@paperback/types";
 
 export default {
@@ -11,7 +17,12 @@ export default {
   icon: "icon.png",
   language: "en",
   contentRating: ContentRating.EVERYONE,
-  badges: [],
+  badges: [
+    ContentSourceBadge.Aggregator,
+    ContentFormatBadge.Comics,
+    ContentReleaseSpeedBadge.Simul,
+    ContentImageQualityBadge.Best,
+  ],
   capabilities: [
     SourceIntents.DISCOVER_SECTION_PROVIDING,
     SourceIntents.SEARCH_RESULT_PROVIDING,
