@@ -31,9 +31,6 @@ export default {
   ],
   developers: [
     {
-      name: "Karrot",
-    },
-    {
       name: "Yome",
       github: "https://github.com/Guillaume-favier",
     },
