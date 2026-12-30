@@ -293,6 +293,10 @@ export function parseMangaDetails(body: string): MangaInfo {
   const ratingText = ratingMatch?.[1];
   const rating = ratingText ? parseFloat(ratingText) : 0;
 
+  const ageRange = $(".poster__label--age").first();
+  const ageLabel = ageRange.attr("data-age") ?? ageRange.text().trim();
+  const contentRating = contentRatingForAge(ageLabel);
+
   const statusText = $(".page__list li")
     .filter((_, el) => $(el).text().includes("Release type"))
     .first()
@@ -329,7 +333,7 @@ export function parseMangaDetails(body: string): MangaInfo {
     thumbnailUrl: image,
     synopsis: description,
     rating: rating,
-    contentRating: ContentRating.EVERYONE,
+    contentRating,
     status: status,
     tagGroups: tags,
   };
