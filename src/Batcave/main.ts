@@ -125,16 +125,9 @@ class BatcaveExtension implements ExtensionImpl<typeof pbConfig> {
     }
 
     const { items, nextPageUrl } = parseSection!(body);
-    const collectedIds = [...(metadata?.collectedIds ?? [])];
-    const uniqueItems = items.filter((item) => {
-      if (collectedIds.includes(item.mangaId)) return false;
-      collectedIds.push(item.mangaId);
-      return true;
-    });
-
     return {
-      items: uniqueItems,
-      metadata: nextPageUrl ? { nextPageUrl, collectedIds } : undefined,
+      items,
+      metadata: nextPageUrl ? { nextPageUrl } : undefined,
     };
   }
 
