@@ -104,6 +104,22 @@ function linkUrl($: CheerioAPI, selector: string): string | undefined {
   return href ? absoluteUrl(href) : undefined;
 }
 
+function createSimpleCarouselItem(
+  mangaId: string,
+  image: string,
+  title: string,
+  subtitle: string,
+): SimpleCarouselItem {
+  return {
+    type: "simpleCarouselItem",
+    mangaId: mangaId,
+    imageUrl: image,
+    title: title,
+    subtitle: subtitle,
+    metadata: undefined,
+  };
+}
+
 export function parseGenres(body: string): Genre[] {
   const $ = cheerio.load(body);
   const genres: Genre[] = [];
@@ -119,22 +135,6 @@ export function parseGenres(body: string): Genre[] {
   });
 
   return genres;
-}
-
-function createSimpleCarouselItem(
-  mangaId: string,
-  image: string,
-  title: string,
-  subtitle: string,
-): SimpleCarouselItem {
-  return {
-    type: "simpleCarouselItem",
-    mangaId: mangaId,
-    imageUrl: image,
-    title: title,
-    subtitle: subtitle,
-    metadata: undefined,
-  };
 }
 
 export function parseSearchResults(body: string): {
