@@ -65,43 +65,43 @@ function isBotCheckPage(html: string): boolean {
   );
 }
 
-async function cloudflareChallenge(): Promise<CloudflareError> {
-  return new CloudflareError({
-    url: DOMAIN,
-    method: "GET",
-    headers: {
-      "user-agent": await Application.getDefaultUserAgent(),
-      referer: DOMAIN,
-      origin: DOMAIN,
-    },
-  });
-}
-
-function copyRequest(request: Request): Request {
-  return {
-    url: request.url,
-    method: request.method,
-    headers: request.headers ? { ...request.headers } : undefined,
-    body: request.body,
-    cookies: request.cookies ? { ...request.cookies } : undefined,
-  };
-}
-
 export async function makeRequest(request: Request): Promise<string> {
-  const originalRequest = copyRequest(request);
-
   for (let attempt = 0; attempt < 2; attempt++) {
     // Interceptors mutate the request object; retrying with a fresh copy lets
     // the cookie interceptor inject the guard cookies obtained from /_v.
-    const [response, buffer] = await Application.scheduleRequest(copyRequest(originalRequest));
+    const [response, buffer] = await Application.scheduleRequest({
+      url: request.url,
+      method: request.method,
+      headers: request.headers ? { ...request.headers } : undefined,
+      body: request.body,
+      cookies: request.cookies ? { ...request.cookies } : undefined,
+    });
     const body = Application.arrayBufferToUTF8String(buffer);
 
     if (response.headers["cf-mitigated"] === "challenge") {
-      throw await cloudflareChallenge();
+      throw new CloudflareError({
+        url: DOMAIN,
+        method: "GET",
+        headers: {
+          "user-agent": await Application.getDefaultUserAgent(),
+          referer: DOMAIN,
+          origin: DOMAIN,
+        },
+      });
     }
 
     if (isBotCheckPage(body)) {
-      if (attempt > 0) throw await cloudflareChallenge();
+      if (attempt > 0) {
+        throw new CloudflareError({
+          url: DOMAIN,
+          method: "GET",
+          headers: {
+            "user-agent": await Application.getDefaultUserAgent(),
+            referer: DOMAIN,
+            origin: DOMAIN,
+          },
+        });
+      }
 
       // Solve the site guard inline and retry; this avoids prompting the user
       // for a challenge the website would have resolved by itself.
