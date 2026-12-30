@@ -200,19 +200,9 @@ class BatcaveExtension implements ExtensionImpl<typeof pbConfig> {
       return `${DOMAIN}/search/${encoded}${sortParam ? `?sort=${sortParam}` : ""}`;
     };
 
-    let result = parseSearchResults(
+    const result = parseSearchResults(
       await makeRequest({ url: metadata?.nextPageUrl ?? searchUrl(title), method: "GET" }),
     );
-
-    if (result.items.length === 0 && !metadata) {
-      const relaxed = title
-        .replace(/[^\p{L}\p{N}]+/gu, " ")
-        .replace(/\s+/g, " ")
-        .trim();
-      if (relaxed && relaxed !== title) {
-        result = parseSearchResults(await makeRequest({ url: searchUrl(relaxed), method: "GET" }));
-      }
-    }
 
     return {
       items: result.items,
