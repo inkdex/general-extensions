@@ -30,6 +30,8 @@ import {
 } from "./models";
 import { cookieStorageInterceptor, makeRequest, rateLimiter, requestInterceptor } from "./network";
 import {
+  mangaUrl,
+  parseNewsId,
   parseCatalogueSection,
   parseChapterDetails,
   parseChapters,
@@ -41,8 +43,7 @@ import {
   parseSearchResults,
 } from "./parsers";
 import pbConfig from "./pbconfig";
-import { mangaUrl, parseNewsId, solveProofOfWork } from "./utils";
-
+import { solveProofOfWork } from "./utils";
 class BatcaveExtension implements ExtensionImpl<typeof pbConfig> {
   // Shares the homepage request between the discovery sections that need it.
   private discoveryPages = new Map<string, { promise: Promise<string>; expiresAt: number }>();
