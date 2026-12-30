@@ -63,7 +63,13 @@ class BatcaveExtension implements ExtensionImpl<typeof pbConfig> {
       if (cookie.expires && cookie.expires.getTime() <= Date.now()) {
         continue;
       }
-      cookieStorageInterceptor.setCookie(cookie);
+      if (
+        cookie.name.startsWith("cf") ||
+        cookie.name.startsWith("_cf") ||
+        cookie.name.startsWith("__cf")
+      ) {
+        cookieStorageInterceptor.setCookie(cookie);
+      }
     }
   }
 
