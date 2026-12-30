@@ -20,20 +20,14 @@ import {
 } from "@paperback/types";
 
 import { BatcaveAdvancedSearchForm } from "./forms";
-import {
-  DOMAIN,
-  GENRES,
-  GENRE_FILTERS,
-  type DiscoverItem,
-  type Metadata,
-} from "./models";
+import { DOMAIN, GENRES, GENRE_FILTERS, type DiscoverItem, type Metadata } from "./models";
 import { cookieStorageInterceptor, makeRequest, rateLimiter, requestInterceptor } from "./network";
 import {
   mangaUrl,
   parseNewsId,
-  parseCatalogueSection,
   parseChapterDetails,
   parseChapters,
+  parseFilteredSearch,
   parseGenres,
   parseMangaDetails,
   parseNewComicsSection,
@@ -103,7 +97,7 @@ class BatcaveExtension implements ExtensionImpl<typeof pbConfig> {
       (body: string) => { items: DiscoverItem[]; nextPageUrl: string | undefined }
     > = {
       popular_section: parsePopularSection,
-      catalogue_section: parseCatalogueSection,
+      catalogue_section: parseFilteredSearch,
       new_comic_section: parseNewComicsSection,
     };
     const parseSection = sections[section.id];
@@ -170,7 +164,7 @@ class BatcaveExtension implements ExtensionImpl<typeof pbConfig> {
         url: metadata?.nextPageUrl ?? filterUrl ?? query.metadata?.genreUrl ?? `${DOMAIN}/comix`,
         method: "GET",
       });
-      const { items, nextPageUrl } = parseCatalogueSection(body);
+      const { items, nextPageUrl } = parseFilteredSearch(body);
       const collectedIds = [...(metadata?.collectedIds ?? [])];
       const results: SearchResultItem[] = [];
 

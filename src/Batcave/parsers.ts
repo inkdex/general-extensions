@@ -171,7 +171,7 @@ export function parseSearchResults(body: string): {
   return { items, nextPageUrl: paginatedNextUrl($) };
 }
 
-export function parseCatalogueSection(body: string): {
+export function parseFilteredSearch(body: string): {
   items: SimpleCarouselItem[];
   nextPageUrl: string | undefined;
 } {
