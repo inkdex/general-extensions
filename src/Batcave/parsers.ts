@@ -104,11 +104,19 @@ function linkUrl($: CheerioAPI, selector: string): string | undefined {
   return href ? absoluteUrl(href) : undefined;
 }
 
+function contentRatingForAge(age: string): ContentRating {
+  const parsedAge = parseInt(age);
+  if (parsedAge >= 18) return ContentRating.ADULT;
+  if (parsedAge >= 13) return ContentRating.MATURE;
+  return ContentRating.EVERYONE;
+}
+
 function createSimpleCarouselItem(
   mangaId: string,
   image: string,
   title: string,
   subtitle: string,
+  contentRating: ContentRating,
 ): SimpleCarouselItem {
   return {
     type: "simpleCarouselItem",
@@ -116,6 +124,7 @@ function createSimpleCarouselItem(
     imageUrl: image,
     title: title,
     subtitle: subtitle,
+    contentRating,
     metadata: undefined,
   };
 }
@@ -157,6 +166,10 @@ export function parseSearchResults(body: string): {
       .trim()
       .replace(/.*#(\d+).*/, "#$1");
 
+    const ageRange = unit.find(".poster__label--age").first();
+    const ageLabel = ageRange.attr("data-age") ?? ageRange.text().trim();
+    const contentRating = contentRatingForAge(ageLabel);
+
     if (!mangaId) return;
 
     items.push({
@@ -164,6 +177,7 @@ export function parseSearchResults(body: string): {
       imageUrl: image,
       title: title,
       subtitle: latestChapter,
+      contentRating: contentRating,
       metadata: undefined,
     });
   });
@@ -188,8 +202,12 @@ export function parseFilteredSearch(body: string): {
     const latestChapterText = unit.find(".readed__info li:last-child").text().trim();
     const latestChapter = latestChapterText.replace("Last issue:", "").trim();
 
+    const ageRange = unit.find(".poster__label--age").first();
+    const ageLabel = ageRange.attr("data-age") ?? ageRange.text().trim();
+    const contentRating = contentRatingForAge(ageLabel);
+
     if (title && mangaId) {
-      items.push(createSimpleCarouselItem(mangaId, image, title, latestChapter));
+      items.push(createSimpleCarouselItem(mangaId, image, title, latestChapter, contentRating));
     }
   });
 
@@ -211,12 +229,17 @@ export function parsePopularSection(body: string): {
     const mangaId = parseMangaId(unit.attr("href"));
     const rating = unit.find(".poster__label--rate").text().trim();
 
+    const ageRange = unit.find(".poster__label--age").first();
+    const ageLabel = ageRange.attr("data-age") ?? ageRange.text().trim();
+    const contentRating = contentRatingForAge(ageLabel);
+
     if (title && mangaId) {
       items.push({
         mangaId: mangaId,
         imageUrl: image,
         title: title,
         supertitle: `Rating: ${rating}`,
+        contentRating: contentRating,
         type: "featuredCarouselItem",
       });
     }
@@ -242,9 +265,12 @@ export function parseNewComicsSection(body: string): {
     const image = absoluteUrl(imgEl.attr("data-src") || imgEl.attr("src"));
     const mangaId = parseMangaId(unit.find(".latest__title a").attr("href"));
     const latestChapter = unit.find(".latest__chapter a").text().trim();
+    const ageRange = unit.find(".poster__label--age").first();
+    const ageLabel = ageRange.attr("data-age") ?? ageRange.text().trim();
+    const contentRating = contentRatingForAge(ageLabel);
 
     if (title && mangaId) {
-      items.push(createSimpleCarouselItem(mangaId, image, title, latestChapter));
+      items.push(createSimpleCarouselItem(mangaId, image, title, latestChapter, contentRating));
     }
   });
 

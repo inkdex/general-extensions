@@ -165,24 +165,18 @@ class BatcaveExtension implements ExtensionImpl<typeof pbConfig> {
         method: "GET",
       });
       const { items, nextPageUrl } = parseFilteredSearch(body);
-      const collectedIds = [...(metadata?.collectedIds ?? [])];
-      const results: SearchResultItem[] = [];
-
-      for (const item of items) {
-        if (collectedIds.includes(item.mangaId)) continue;
-        collectedIds.push(item.mangaId);
-        results.push({
-          mangaId: item.mangaId,
-          title: item.title,
-          imageUrl: item.imageUrl,
-          subtitle: item.subtitle,
-          metadata: item.metadata,
-        });
-      }
+      const results: SearchResultItem[] = items.map((item) => ({
+        mangaId: item.mangaId,
+        title: item.title,
+        imageUrl: item.imageUrl,
+        subtitle: item.subtitle,
+        contentRating: item.contentRating,
+        metadata: item.metadata,
+      }));
 
       return {
         items: results,
-        metadata: nextPageUrl ? { nextPageUrl, collectedIds } : undefined,
+        metadata: nextPageUrl ? { nextPageUrl } : undefined,
       };
     }
 

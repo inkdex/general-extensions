@@ -15,7 +15,6 @@ export interface Metadata extends JSONObject {
   genreUrl?: string;
   genres?: Record<string, "included" | "excluded">;
   nextPageUrl?: string;
-  collectedIds?: string[];
 }
 
 export type DiscoverItem = Exclude<DiscoverSectionItem, GenresCarouselItem>;
