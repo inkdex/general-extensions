@@ -149,7 +149,7 @@ class BatcaveExtension implements ExtensionImpl<typeof pbConfig> {
     metadata: Metadata | undefined,
     sortingOption: SortingOption | undefined,
   ): Promise<PagedResults<SearchResultItem>> {
-    const title = query.title.trim();
+    const title = query.title;
     if (!title) {
       // The website's genre filter is tri-state and uses the route
       // /ComicList/g=1,2/exc_g=3/ for included and excluded genres.
