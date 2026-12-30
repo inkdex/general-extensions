@@ -107,9 +107,6 @@ class BatcaveExtension implements ExtensionImpl<typeof pbConfig> {
       new_comic_section: parseNewComicsSection,
     };
     const parseSection = sections[section.id];
-    if (section.id !== "genres" && !parseSection) {
-      throw new Error(`Unknown discover section "${section.id}"`);
-    }
 
     const url =
       metadata?.nextPageUrl ??
