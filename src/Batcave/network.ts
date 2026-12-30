@@ -96,11 +96,7 @@ export async function makeRequest(request: Request): Promise<string> {
     const [response, buffer] = await Application.scheduleRequest(copyRequest(originalRequest));
     const body = Application.arrayBufferToUTF8String(buffer);
 
-    if (
-      response.headers["cf-mitigated"] === "challenge" ||
-      response.status === 403 ||
-      response.status === 503
-    ) {
+    if (response.headers["cf-mitigated"] === "challenge") {
       throw await cloudflareChallenge();
     }
 
