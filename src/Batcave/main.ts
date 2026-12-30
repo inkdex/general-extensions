@@ -20,7 +20,7 @@ import {
 } from "@paperback/types";
 
 import { BatcaveAdvancedSearchForm } from "./forms";
-import { DOMAIN, GENRES, GENRE_FILTERS, type DiscoverItem, type Metadata } from "./models";
+import { DOMAIN, GENRE_FILTERS, type DiscoverItem, type Metadata } from "./models";
 import { cookieStorageInterceptor, makeRequest, rateLimiter, requestInterceptor } from "./network";
 import {
   mangaUrl,
@@ -109,7 +109,13 @@ class BatcaveExtension implements ExtensionImpl<typeof pbConfig> {
 
     if (section.id === "genres") {
       const liveGenres = parseGenres(body);
-      const genres = liveGenres.length > 0 ? liveGenres : GENRES;
+      const genres =
+        liveGenres.length > 0
+          ? liveGenres
+          : GENRE_FILTERS.map(({ value }) => ({
+              id: `${DOMAIN}/genres/${encodeURIComponent(value.replace(/&/g, "&amp;"))}`,
+              value,
+            }));
       const items = genres.map((item) => ({
         type: "genresCarouselItem" as const,
         searchQuery: { title: "", metadata: { genreUrl: item.id } },
