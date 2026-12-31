@@ -45,14 +45,20 @@ jobs:
         run: npm ci
       - name: Run Tests
         env:
-          IGNORE_ERRORS: ${{ github.event_name == 'schedule' && '--ignoreErrors' || '' }}
+          DEPLOY_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          IGNORE_ERRORS: ${{ github.event_name != 'pull_request' && '--ignoreErrors' || '' }}
         run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ] && [ "$DEPLOY_CONCLUSION" != success ]; then
+            echo "Deploy did not succeed, skipping tests"
+            exit 0
+          fi
+
           # Pull requests only test bumped extensions, unless BASE_VERSION was bumped
           if [ "$GITHUB_EVENT_NAME" != pull_request ] || git diff HEAD^ -- src/generic | grep -q '^+.*BASE_VERSION ='; then
-            npm test -- --flaresolverr http://127.0.0.1:8191/v1 $IGNORE_ERRORS
+            npm test -- --flaresolverr http://127.0.0.1:8191/v1 --ignoreCloudflareErrors $IGNORE_ERRORS
           else
             git diff --name-only --diff-filter=d -G 'version|export default' HEAD^ -- 'src/*/pbconfig.ts' |
-              cut -d/ -f2 | xargs -I{} npm test -- {} --flaresolverr http://127.0.0.1:8191/v1
+              cut -d/ -f2 | xargs -I{} npm test -- {} --flaresolverr http://127.0.0.1:8191/v1 --ignoreCloudflareErrors
           fi
       - name: Upload Test Results
         if: ${{ github.event_name != 'pull_request' }}
