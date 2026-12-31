@@ -32,10 +32,22 @@ export class MangaDotInterceptor extends PaperbackInterceptor {
   }
 
   override async interceptResponse(
-    _request: Request,
-    _response: Response,
+    request: Request,
+    response: Response,
     data: ArrayBuffer,
   ): Promise<ArrayBuffer> {
+    if (response.headers["cf-mitigated"] === "challenge") {
+      throw new CloudflareError({
+        url: request.url,
+        method: "GET",
+        headers: { "user-agent": await Application.getDefaultUserAgent() },
+      });
+    }
+
+    if (response.status < 200 || response.status >= 300) {
+      throw new Error(`Request to ${request.url} failed with status ${response.status}`);
+    }
+
     return data;
   }
 }
@@ -51,22 +63,7 @@ export const loginCookies = new CookieStorageInterceptor({
 });
 
 export async function makeRequest(request: Request): Promise<string> {
-  const [response, buffer] = await Application.scheduleRequest(request);
-
-  if (response.headers?.["cf-mitigated"] === "challenge") {
-    throw new CloudflareError({
-      url: `${DOMAIN}/`,
-      method: "GET",
-      headers: {
-        "user-agent": await Application.getDefaultUserAgent(),
-      },
-    });
-  }
-
-  if (response.status < 200 || response.status >= 300) {
-    throw new Error(`Request to ${request.url} failed with status ${response.status}`);
-  }
-
+  const [_, buffer] = await Application.scheduleRequest(request);
   return Application.arrayBufferToUTF8String(buffer);
 }
 
