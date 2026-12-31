@@ -37,7 +37,13 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           REPOSITORY: ${{ github.repository }}
           BRANCH: ${{ github.event.workflow_run.head_branch }}
+          DEPLOY_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
         run: |
+          if [ "$DEPLOY_CONCLUSION" != success ]; then
+            echo "Deploy did not succeed, skipping registry update"
+            exit 0
+          fi
+
           gh api \
             --method POST \
             -H 'Accept: application/vnd.github+json' \
