@@ -11,9 +11,9 @@ import {
 import { ContentRating, SourceIntents, type ExtensionInfo } from "@paperback/types";
 
 export default {
-  name: "Batcave",
+  name: "BatCave",
   description: "Extension that pulls content from batcave.biz.",
-  version: "1.0.0",
+  version: "1.0.1",
   icon: "icon.png",
   language: "en",
   contentRating: ContentRating.EVERYONE,

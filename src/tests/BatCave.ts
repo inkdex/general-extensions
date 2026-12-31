@@ -4,13 +4,13 @@
 
 import { type TestLogger } from "@paperback/types";
 
-import { Batcave } from "../Batcave/main.js";
-import sourceInfo from "../Batcave/pbconfig.js";
+import { BatCave } from "../BatCave/main.js";
+import sourceInfo from "../BatCave/pbconfig.js";
 import { TestSuite, registerDefaultTests } from "./suite.js";
 
 export async function runTests(logger: TestLogger) {
-  const suite = new TestSuite("Batcave tests", logger);
-  registerDefaultTests(suite, Batcave, sourceInfo);
+  const suite = new TestSuite("BatCave tests", logger);
+  registerDefaultTests(suite, BatCave, sourceInfo);
 
   await suite.run();
 }
