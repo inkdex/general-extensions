@@ -24,7 +24,7 @@ export const cookieStorageInterceptor = new CookieStorageInterceptor({
   storage: "stateManager",
 });
 
-export class BatcaveInterceptor extends PaperbackInterceptor {
+class BatcaveInterceptor extends PaperbackInterceptor {
   override async interceptRequest(request: Request): Promise<Request> {
     request.headers = {
       ...request.headers,
