@@ -78,16 +78,120 @@ export const ADULT_FILTER = [
   },
 ];
 
+export const CONTENT_RATING = [
+  {
+    id: "any",
+    title: "Any",
+  },
+  {
+    id: "safe",
+    title: "Safe",
+  },
+  {
+    id: "suggestive",
+    title: "Suggestive",
+  },
+  {
+    id: "erotica",
+    title: "Erotica",
+  },
+  {
+    id: "pornographic",
+    title: "Pornographic",
+  },
+];
+
+export const RATING = [
+  {
+    id: "any",
+    title: "Any",
+  },
+  {
+    id: "5",
+    title: "5+",
+  },
+  {
+    id: "6",
+    title: "6+",
+  },
+  {
+    id: "7",
+    title: "7+",
+  },
+  {
+    id: "8",
+    title: "8+",
+  },
+  {
+    id: "9",
+    title: "9+",
+  },
+];
+
+export const VOLUME = [
+  {
+    id: "any",
+    title: "Any",
+  },
+  {
+    id: "with",
+    title: "Has Volume",
+  },
+  {
+    id: "without",
+    title: "No Volumes",
+  },
+];
+
+export const CHAPTERS_NUM = [
+  {
+    id: "any",
+    title: "Any",
+  },
+  {
+    id: "10",
+    title: "10+",
+  },
+  {
+    id: "25",
+    title: "25+",
+  },
+  {
+    id: "50",
+    title: "50+",
+  },
+  {
+    id: "100",
+    title: "100+",
+  },
+];
+
+export const IN_LIBRARY = [
+  {
+    id: "any",
+    title: "Any",
+  },
+  {
+    id: "in",
+    title: "In Library",
+  },
+  {
+    id: "out",
+    title: "Not in Library",
+  },
+];
+
 export interface MangaData extends MangaSectionItem {
   genres: string[];
   date_added: string;
   description: string;
-  banner_image: string;
+  banner_image: string | null;
   content_rating: string | null;
   alt_titles: string[] | string | null;
   authors: string[] | string | null;
   artists: string[] | string | null;
   is_adult: boolean;
+  is_longstrip: boolean | null;
 }
 
 export interface MangaSectionItem {
@@ -105,6 +209,24 @@ export interface MangaSectionItem {
   last_chapter_date: string;
   latest_chapter_number: string | null;
   is_blurworthy: number;
+}
+
+interface MangaRecommendationItem {
+  id: number;
+  title: string;
+  title_romanized: string;
+  photo: string;
+}
+
+export interface MangaSuggestions {
+  suggestions?: MangaRecommendationItem[];
+}
+
+export interface MangaRelations {
+  relations?: {
+    prequel?: MangaRecommendationItem[];
+    sequel?: MangaRecommendationItem[];
+  };
 }
 
 export interface MangaSection {
@@ -144,18 +266,36 @@ export interface Volumes {
   cover_url: string;
 }
 
+export interface Languages {
+  languages: { code: string; name: string }[];
+}
+
+export interface Profile {
+  profile: {
+    username: string;
+  };
+}
+
 export type SearchMetadata = {
   genres?: { [id: string]: "included" | "excluded" };
   demographic?: { [id: string]: "included" | "excluded" };
   themes?: { [id: string]: "included" | "excluded" };
   more?: { [id: string]: "included" | "excluded" };
+  tag?: { [id: string]: "included" | "excluded" };
   origin?: string[];
-  status?: string[];
+  status?: string;
   author?: string[];
   artist?: string[];
-  adult?: string[];
+  adult?: string;
   range?: string;
+  contentRating?: string;
+  rating?: string;
+  language?: string[];
+  library?: string;
+  volume?: string;
+  chapters?: string;
   sectionName?: string;
+  [key: string]: any;
 };
 
 export type PageMetadata = {
@@ -169,13 +309,9 @@ export type ItemInfo = {
 
 export type ItemInfoElements = [ItemInfo] | [ItemInfo, ItemInfo];
 
-export interface ApiRequestConfig {
-  path: string | string[];
-  query?: Record<string, string | string[]>;
-  headers?: Record<string, string>;
-}
+export type SectionOrderItem = { id: string; title: string };
 
-export const discoverySections = [
+export const discoverySections: SectionOrderItem[] = [
   { id: "most_viewed", title: "Most Viewed" },
   { id: "top_rated", title: "Top Rated" },
   { id: "most_tracked", title: "Most Tracked Comics" },
@@ -184,4 +320,77 @@ export const discoverySections = [
   { id: "genres", title: "Genres" },
   { id: "themes", title: "Themes" },
   { id: "demographics", title: "Demographics" },
+  { id: "for_you", title: "For You" },
 ];
+
+export interface TagItem {
+  name: string;
+  series_count: number;
+  is_adult: boolean;
+}
+
+export interface ProfileSettings {
+  hidden_terms: string[];
+}
+
+export type TagTermTuple = [number, string, number, number, number, number];
+
+export interface TagsRequest {
+  v: number;
+  categories: string[];
+  terms: TagTermTuple[];
+}
+
+/** Genres, tags and languages offered by the website, cached by `updateFilters`. */
+export type GenreFilters = {
+  demographic: Tag[];
+  genre: Tag[];
+  themeAndContent: Tag[];
+  more: Tag[];
+  language: Tag[];
+};
+
+/** How long the cached genres, tags and languages are used before being fetched again. */
+export const FILTERS_CACHE_SECONDS = 172800;
+
+/** Category of the genres that are not listed here: "More". */
+export const GENRE_CATEGORY: Record<string, "Demographic" | "Genre" | "Theme & content"> = {
+  Shounen: "Demographic",
+  Seinen: "Demographic",
+  Shoujo: "Demographic",
+  Josei: "Demographic",
+  Kids: "Demographic",
+
+  Action: "Genre",
+  Adventure: "Genre",
+  Comedy: "Genre",
+  Drama: "Genre",
+  Fantasy: "Genre",
+  Horror: "Genre",
+  Mystery: "Genre",
+  Romance: "Genre",
+  "Sci-Fi": "Genre",
+  "Slice of Life": "Genre",
+  Sports: "Genre",
+  Thriller: "Genre",
+  Tragedy: "Genre",
+  Psychological: "Genre",
+  Supernatural: "Genre",
+  Mecha: "Genre",
+  Historical: "Genre",
+
+  Isekai: "Theme & content",
+  Ecchi: "Theme & content",
+  Harem: "Theme & content",
+  "Martial Arts": "Theme & content",
+  "School Life": "Theme & content",
+  Magic: "Theme & content",
+  Military: "Theme & content",
+  Music: "Theme & content",
+  Demons: "Theme & content",
+  Vampire: "Theme & content",
+  Game: "Theme & content",
+  Cooking: "Theme & content",
+  Medical: "Theme & content",
+  Webtoon: "Theme & content",
+};
