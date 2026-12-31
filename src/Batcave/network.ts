@@ -46,18 +46,31 @@ export class BatcaveInterceptor extends PaperbackInterceptor {
   }
 
   override async interceptResponse(
-    _request: Request,
-    _response: Response,
+    request: Request,
+    response: Response,
     data: ArrayBuffer,
   ): Promise<ArrayBuffer> {
+    if (response.headers["cf-mitigated"] === "challenge") {
+      throw await cloudflareError();
+    }
+
+    if (response.status < 200 || response.status >= 300) {
+      // The site's own JS guard answers with a non-2xx challenge page instead
+      // of the requested content. makeRequest solves it inline and retries, so
+      // it is not an error. Reading the body here is a deliberate exception.
+      if (isBotCheckPage(Application.arrayBufferToUTF8String(data))) return data;
+
+      throw new Error(`Request to ${request.url} failed with status ${response.status}`);
+    }
+
     return data;
   }
 }
 
 export const requestInterceptor = new BatcaveInterceptor("main");
 
-// The site's own JS guard returns a 404 page with this script, unlike a real
-// Cloudflare challenge which sets the cf-mitigated header.
+// The site's own JS guard serves this page instead of the content, unlike a
+// real Cloudflare challenge which sets the cf-mitigated header.
 function isBotCheckPage(html: string): boolean {
   return (
     /\.open\(\s*["']POST["']\s*,\s*["']\/_v["']/.test(html) ||
@@ -65,11 +78,26 @@ function isBotCheckPage(html: string): boolean {
   );
 }
 
+async function cloudflareError(): Promise<CloudflareError> {
+  return new CloudflareError({
+    // Always use the site root. It shows the challenge, and the app keys
+    // pending bypasses by URL: discovery loads several pages at once, so
+    // per-request URLs would prompt for a bypass once per page.
+    url: DOMAIN,
+    method: "GET",
+    headers: {
+      "user-agent": await Application.getDefaultUserAgent(),
+      referer: DOMAIN,
+      origin: DOMAIN,
+    },
+  });
+}
+
 export async function makeRequest(request: Request): Promise<string> {
   for (let attempt = 0; attempt < 2; attempt++) {
     // Interceptors mutate the request object; retrying with a fresh copy lets
     // the cookie interceptor inject the guard cookies obtained from /_v.
-    const [response, buffer] = await Application.scheduleRequest({
+    const [, buffer] = await Application.scheduleRequest({
       url: request.url,
       method: request.method,
       headers: request.headers ? { ...request.headers } : undefined,
@@ -78,48 +106,18 @@ export async function makeRequest(request: Request): Promise<string> {
     });
     const body = Application.arrayBufferToUTF8String(buffer);
 
-    if (response.headers["cf-mitigated"] === "challenge") {
-      throw new CloudflareError({
-        url: DOMAIN,
-        method: "GET",
-        headers: {
-          "user-agent": await Application.getDefaultUserAgent(),
-          referer: DOMAIN,
-          origin: DOMAIN,
-        },
-      });
-    }
-
     if (isBotCheckPage(body)) {
-      if (attempt > 0) {
-        throw new CloudflareError({
-          url: DOMAIN,
-          method: "GET",
-          headers: {
-            "user-agent": await Application.getDefaultUserAgent(),
-            referer: DOMAIN,
-            origin: DOMAIN,
-          },
-        });
-      }
+      if (attempt > 0) throw await cloudflareError();
 
       // Solve the site guard inline and retry; this avoids prompting the user
       // for a challenge the website would have resolved by itself.
-      const guardBody = solveGuardChallenge(body);
-      const [guardResponse] = await Application.scheduleRequest({
+      await Application.scheduleRequest({
         url: `${DOMAIN}/_v`,
         method: "POST",
         headers: { "content-type": "application/x-www-form-urlencoded" },
-        body: guardBody,
+        body: solveGuardChallenge(body),
       });
-      if (guardResponse.status < 200 || guardResponse.status >= 300) {
-        throw new Error(`Bot-check request failed with status ${guardResponse.status}`);
-      }
       continue;
-    }
-
-    if (response.status < 200 || response.status >= 300) {
-      throw new Error(`Request to ${request.url} failed with status ${response.status}`);
     }
 
     return body;

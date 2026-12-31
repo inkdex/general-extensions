@@ -49,21 +49,8 @@ class BatcaveExtension implements ExtensionImpl<typeof pbConfig> {
     cookies: Cookie[],
     _localStorage: Record<string, string>,
   ): Promise<void> {
-    for (const cookie of cookieStorageInterceptor.cookies) {
-      cookieStorageInterceptor.deleteCookie(cookie);
-    }
-
     for (const cookie of cookies) {
-      if (cookie.expires && cookie.expires.getTime() <= Date.now()) {
-        continue;
-      }
-      if (
-        cookie.name.startsWith("cf") ||
-        cookie.name.startsWith("_cf") ||
-        cookie.name.startsWith("__cf")
-      ) {
-        cookieStorageInterceptor.setCookie(cookie);
-      }
+      if (/^_{0,2}cf/.test(cookie.name)) cookieStorageInterceptor.setCookie(cookie);
     }
   }
 
