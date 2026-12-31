@@ -12,6 +12,7 @@ Paperback extensions for websites with unique, non-generic themes.
 
 - [AllManga](https://allmanga.to)
 - [Atsumaru](https://atsu.moe)
+- [Batcave](https://batcave.biz)
 - [FlameComics](https://flamecomics.com/)
 - [HiveToons](https://hivetoons.org)
 - [LNori](https://lnori.com)
