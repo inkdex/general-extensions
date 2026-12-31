@@ -24,7 +24,7 @@ export const cookieStorageInterceptor = new CookieStorageInterceptor({
   storage: "stateManager",
 });
 
-class BatcaveInterceptor extends PaperbackInterceptor {
+class BatCaveInterceptor extends PaperbackInterceptor {
   override async interceptRequest(request: Request): Promise<Request> {
     request.headers = {
       ...request.headers,
@@ -67,7 +67,7 @@ class BatcaveInterceptor extends PaperbackInterceptor {
   }
 }
 
-export const requestInterceptor = new BatcaveInterceptor("main");
+export const requestInterceptor = new BatCaveInterceptor("main");
 
 // The site's own JS guard serves this page instead of the content, unlike a
 // real Cloudflare challenge which sets the cf-mitigated header.

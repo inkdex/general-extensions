@@ -19,7 +19,7 @@ import {
   type SourceManga,
 } from "@paperback/types";
 
-import { BatcaveAdvancedSearchForm } from "./forms";
+import { BatCaveAdvancedSearchForm } from "./forms";
 import { DOMAIN, GENRE_FILTERS, type DiscoverItem, type Metadata } from "./models";
 import { cookieStorageInterceptor, makeRequest, rateLimiter, requestInterceptor } from "./network";
 import {
@@ -37,7 +37,7 @@ import {
 } from "./parsers";
 import pbConfig from "./pbconfig";
 import { solveProofOfWork } from "./utils";
-class BatcaveExtension implements ExtensionImpl<typeof pbConfig> {
+class BatCaveExtension implements ExtensionImpl<typeof pbConfig> {
   async initialise(): Promise<void> {
     rateLimiter.registerInterceptor();
     cookieStorageInterceptor.registerInterceptor();
@@ -128,7 +128,7 @@ class BatcaveExtension implements ExtensionImpl<typeof pbConfig> {
   }
 
   async getAdvancedSearchForm(query: SearchQuery<Metadata>): Promise<AdvancedSearchForm> {
-    return new BatcaveAdvancedSearchForm(query, GENRE_FILTERS);
+    return new BatCaveAdvancedSearchForm(query, GENRE_FILTERS);
   }
 
   async getSearchResults(
@@ -241,4 +241,4 @@ class BatcaveExtension implements ExtensionImpl<typeof pbConfig> {
   }
 }
 
-export const Batcave = new BatcaveExtension();
+export const BatCave = new BatCaveExtension();

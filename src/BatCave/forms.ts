@@ -13,7 +13,7 @@ import {
 
 import type { Genre, Metadata } from "./models";
 
-export class BatcaveAdvancedSearchForm extends AdvancedSearchForm {
+export class BatCaveAdvancedSearchForm extends AdvancedSearchForm {
   private genres: Record<string, "included" | "excluded">;
   private readonly hasTitle: boolean;
   private readonly genreOptions: { id: string; title: string }[];
@@ -58,7 +58,7 @@ export class BatcaveAdvancedSearchForm extends AdvancedSearchForm {
           allowExclusion: true,
           allowEmptySelection: true,
           onValueChange: Application.Selector(
-            this as BatcaveAdvancedSearchForm,
+            this as BatCaveAdvancedSearchForm,
             "handleGenresChange",
           ),
         }),
