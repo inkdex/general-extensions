@@ -7,7 +7,7 @@ import { ContentRating, SourceIntents, type ExtensionInfo } from "@paperback/typ
 export default {
   name: "LNori",
   description: "Extension that pulls content from LNori.",
-  version: "1.0.0-alpha.3",
+  version: "1.0.0-alpha.4",
   icon: "icon.png",
   language: "en",
   contentRating: ContentRating.EVERYONE,
@@ -16,13 +16,7 @@ export default {
     SourceIntents.SEARCH_RESULT_PROVIDING,
     SourceIntents.CHAPTER_PROVIDING,
   ],
-  badges: [
-    {
-      label: "Novel",
-      textColor: "#ffffff",
-      backgroundColor: "#3baf4b",
-    },
-  ],
+  badges: [],
   developers: [
     {
       name: "Catta1997",
